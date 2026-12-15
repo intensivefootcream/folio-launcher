@@ -4,39 +4,24 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/folio-launcher/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-22221f?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-434640?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.2.1"><img alt="90.9 KB" src="https://img.shields.io/badge/v1.2.1-90.9_KB-434640?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.3"><img alt="199 KB" src="https://img.shields.io/badge/v1.3-199_KB-434640?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Direct API optional" src="https://img.shields.io/badge/Direct_API-optional-446052?style=for-the-badge"></a>
 </p>
 
 <p align="center"><b>Press Home to get back to the page, the book and the three things you wanted to do.</b></p>
 
-## New in 1.2.1
+## Folio 1.3
 
-**Install 1.2.1 for automatic book covers.** This patch fixes the Android handoff between the isolated renderer and Library in 1.2.
+**[Download Folio.apk](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.3/Folio.apk)** · Android 10 and up · 198,924 bytes · [Release notes](https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.3)
 
-**Choose what you see when you sit down to read.** Keep the monochrome desk, or add a colour accent, a favourite illustration and book covers. A navigation column without the top logo makes room for Calendar, Email and Summary. On a narrow window, find these under **More (⋮)**.
+Install over your existing Folio release to keep your notes, pins and settings. **Notes and Library now open inside Folio.** Hold either one to go straight to the native app you picked.
 
-- **Covers** show your handwritten or typed Folio pages, the first page of a PDF, or artwork embedded in a compatible EPUB. Hold a cover to replace it.
-- **Calendar** puts appointments and dated tasks together. Tap an event or a saved email to make a task.
-- **Summary** prepares a day or week for review. Edit the request, then share it to another app or send it to a provider you choose.
-
-[Download Folio 1.2.1](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2.1/Folio.apk) · [Earlier 1.1 build without Internet or calendar permissions](https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.1)
-
-## Native apps
-
-**Keep the Folio desk and use your tablet’s own pen and reading tools.** On supported BOOX firmware, tap Notes for the stock notebook list, New note for a quick note and Library for the built-in bookshelf. Folio launches the original screens. Your work stays in the app that created it.
-
-**Updating from 1.0, 1.1 or 1.2?** Install [Folio.apk](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2.1/Folio.apk) over the existing installation. Keep your app data. Folio respects your earlier New note choice, so switch it to Automatic if you want BOOX Quick Note.
-
-| Shortcut | Automatic on compatible BOOX firmware | Hold to use Folio |
-|---|---|---|
-| Notes | BOOX Notes | Your existing Folio notes |
-| New note on Today | BOOX Quick Note | Choose handwriting or text |
-| Library | BOOX Library | Your Folio file shortcuts |
-
-In **Settings → Native apps**, check each row to see which target Folio detected. You can change each one separately. On any Android tablet, select **Choose an app…** for your own notes app, e-reader or file manager. Pick **Automatic** to restore detection. If Android rejects a shortcut, Folio falls back to its own screen. **Open file** still uses Android’s document picker.
-
-These BOOX shortcuts are firmware-dependent. Android can confirm a screen is available but cannot tell whether the manufacturer displayed the intended tab. Test all three on your device. Automatic detection only considers enabled, exported system components. Folio never reads BOOX’s notebook or reading databases. You can keep pinning apps, local notes and document shortcuts. Recent shows only the notes and documents you opened in Folio.
+- **Today** greets you by name. A small reading cat called Pip sits beside a short message. Tap your greeting to pick a nickname.
+- **Widgets** show information from compatible Android apps. Add a calendar, an inbox or a notebook using **Settings → Add a widget**. Choose what you want to see in **Home previews**.
+- **My progress** tracks pages read, words added and ink pages edited. Tap **Today** beside the progress heading for weekly totals. Set goals in Settings.
+- **Calendar → Filters** lets you tick several calendars together and choose whether to see events, tasks and completed tasks.
+- **Typeface** includes Literata and Atkinson Hyperlegible. Try the paired setting for serif headings and easy-to-read labels.
+- **AI messages** live in Settings. Connect your own API to personalise the line on Today or turn a task into small, selectable steps. The launcher works without an API account.
 
 ## The problem
 
@@ -46,46 +31,40 @@ A monochrome wallpaper can change the look. The same menus and scrolling remain.
 
 ## The fix
 
-Folio is a replacement Android Home screen. The first page is a small working desk with a date, a pen-and-ink landscape, six places for favourites and three open tasks. All apps stays within reach. No animated wallpaper, bouncing icons, live feed or ticking clock.
+Folio replaces the Android Home screen where your firmware allows it. Today keeps the next three appointments and open tasks near your reading and writing goals. A short list of pinned notes, books and apps gives you a place to resume. You can check an event, add a follow-up or turn a PDF page without leaving Folio.
 
 ```mermaid
 flowchart TD
   H["Press Home"] --> T["Today"]
-  T --> D["My desk"]
-  T --> Q["New note"]
-  T --> R["Open file"]
-  T --> K["Add task"]
-  D --> F["Pinned note, file or app"]
-  Q --> N["Quick Note, ink, text or writing app"]
-  R --> B["Android picker and reader"]
-  K --> L["Local checklist"]
-  L --> C["Calendar"]
-  M["Saved email"] --> L
-  C --> S["Editable summary request"]
+  T --> W["Your Android widgets"]
+  T --> A["Agenda and saved email"]
+  T --> R["Notes and Library"]
+  A --> K["Follow-up tasks"]
+  R --> P["Read a PDF or write a page"]
+  P --> G["Daily and weekly progress"]
+  R --> B["Hold for native apps"]
 ```
 
 ## What makes it different
 
 | | Typical icon-grid setup | Folio |
 |---|---|---|
-| First screen | App icons and widgets | Notes, documents, apps and tasks |
-| Find a book | Open a reading app and browse | Pin a document and open it directly in a compatible reader |
+| First screen | App icons and widgets | Agenda, goals, widgets, saved work and tasks |
+| Find a book | Open a reading app and browse | Pin a file and preview it on the desk |
 | Take a note | Find the writing app first | Choose a blank ink page, typed note or favourite app |
 | Find an app | Swipe through screens | Search by name or turn pages |
 | Visual cues | App colours and logos | Dark text with optional blue, green, terracotta or mulberry accents |
 
 ## Screenshots
 
-Actual Android 10 emulator screens with sample content. Your desk starts empty.
+Android 10 emulator with fictional sample data. Tap any screen to enlarge it.
 
-| Today | Notes | Settings |
+| Today | Calendar widget | Typeface |
 |:---:|:---:|:---:|
-| [![Desk, tasks and recent work](docs/images/today.png)](docs/images/today.png) | [![Notes with bookmarks](docs/images/notes.png)](docs/images/notes.png) | [![Home selection and writing preferences](docs/images/options.png)](docs/images/options.png) |
-| Baltic blue and Copenhagen | Folio page covers | Appearance and native apps |
+| [![Home with progress and agenda](docs/images/today.png)](docs/images/today.png) | [![Android Calendar widget on Today](docs/images/widgets.png)](docs/images/widgets.png) | [![Type samples](docs/images/fonts.png)](docs/images/fonts.png) |
+| Copenhagen in Baltic blue | The provider draws this part of Home | Built-in and system fonts |
 
-[Illustration gallery](docs/images/illustrations.png) · [Review a summary request](docs/images/summary.png)
-
-Earlier 1.0 layouts · [Landscape tablet](docs/images/wide.png) · [Narrow screen](docs/images/narrow.png)
+[Settings](docs/images/options.png) · [Earlier cover gallery](docs/images/notes.png) · [Illustrations](docs/images/illustrations.png) · [Earlier landscape](docs/images/wide.png) · [Earlier narrow screen](docs/images/narrow.png)
 
 ## Install
 
@@ -99,27 +78,29 @@ Android defines a [Home role](https://developer.android.com/reference/android/ap
 
 ## Permissions and privacy
 
-Folio declares **zero Android permissions**. Direct API optional, analytics, ads, accounts, background service or vendor SDK.
+Folio declares three permissions. It has no ads, analytics, shared API key or Folio account.
 
-| Access | Purpose | Required? |
+| Access | Purpose | When |
 |---|---|---|
-| INTERNET | Send a reviewed summary request directly to your HTTPS provider | Granted by Android at install time. Use of the feature is optional |
-| READ_CALENDAR | Show events from the [Android calendar provider](https://developer.android.com/identity/providers/calendar-provider) | Optional. Requested when you tap Connect calendars |
-| Selected images and shared text | Store a resized picture or a reviewed email excerpt | Only when you choose to import |
+| INTERNET | Contact the AI provider you choose over HTTPS | Android grants Internet at installation. AI is off by default |
+| READ_CALENDAR | Show events from the [Android calendar provider](https://developer.android.com/identity/providers/calendar-provider) | Optional. Requested by Connect calendars |
+| BIND_APPWIDGET | Display [Android Home widgets](https://developer.android.com/develop/ui/views/appwidgets/host) | Optional. Android handles authorisation for widget binding |
 | Home role | Respond to the Home button or gesture | Optional |
-| Launchable apps, Home activities and three BOOX packages | List apps and find built-in shortcuts | Built-in Android queries, no runtime grant |
-| Selected document | Keep a read shortcut and pass it to the reader when opened | Only when you choose a file |
-| Export destination | Write a copy of one note as PNG or TXT | Only when you export |
+| Launchable apps, Home activities and three BOOX packages | List apps and find built-in shortcuts | Android package queries |
+| Selected images, files and shared text | Store resized images or reviewed text, preview files and pass read access to a reader | On selection or import |
+| Export destination | Write a copy of one note as PNG or TXT | On export |
 
-Notes, tasks, saved email excerpts, custom images, preferences and document references are stored in the app's private storage. Android backups are disabled. Files remain with their original provider. The [system picker](https://developer.android.com/training/data-storage/shared/documents-files) may show cloud services. Those services, the keyboard, and any reader or writing app you choose have their own data policies.
+Notes, tasks, progress, saved email excerpts, custom images, preferences and document references are stored in the app's private storage. Android backups are disabled. Files remain with their original provider. The [system picker](https://developer.android.com/training/data-storage/shared/documents-files) may show cloud services. Those services, the keyboard, and any reader or writing app you choose have their own data policies.
 
-**What leaves your device?** A calendar editor receives the proposed title and time when you ask to create an event. The email client handles drafts. An AI request is sent only after you share it or confirm a direct submission. Copy places the request on the system clipboard. Review the destination, the content, the provider’s terms and any costs. Check generated summaries for mistakes. Folio never sends whole notebooks, attachments, email excerpts or address books automatically.
+**What leaves your device?** A calendar editor receives the proposed title and time when you ask to create an event. Your mail client handles drafts. Widgets may show private information on Home and use their provider’s network connection. Folio does not send widget contents to an AI service. AI requests go directly to the configured provider and may incur charges. See [AI messages](#ai-messages) for the exact choices.
 
 **Export important notes before clearing data or uninstalling.** Folio has no cloud recovery. Tasks and pins have no export. Files you pinned are separate and remain where you saved them.
 
 ## Customise your desk
 
-Open **Settings → Appearance**. Select Monochrome, Baltic blue, Pine green, Terracotta or Mulberry. Classic mixes serif headings and sans-serif text. Sans serif, Book serif, Condensed and Monospace apply to Folio’s own text. Android supplies the fonts and system dialogs. Colour screens vary by firmware and refresh mode.
+Tap the greeting to add your name. Under **Settings → Home previews**, choose whether to show calendar events, saved email subjects and Pip. Saved subjects are hidden by default.
+
+Under **Settings → Appearance**, pick Monochrome, Baltic blue, Pine green, Terracotta or Mulberry. **Typeface** previews Literata, Atkinson Hyperlegible, their pairing and five system styles. Folio bundles both fonts for offline use. The Literata file is a Latin subset with optical size 14 and weight 450. Android supplies fallback characters and controls system dialogs. Colour and contrast vary with display and refresh mode.
 
 Tap the picture on Today or **Settings → Illustration**. Choose Mountain lake, Sailing boats, Pine forest, Copenhagen, Night sky, Dunes, no illustration or a picture of your own.
 
@@ -130,25 +111,50 @@ Tap the picture on Today or **Settings → Illustration**. Choose Mountain lake,
 
 Use PNG, JPEG or WebP up to 32 megapixels. Use crisp lines and a white or transparent background for the header. Folio fits images without cropping, stores a resized local copy, and shows them in greyscale in Monochrome. Remove the saved illustration from the gallery or choose **Restore automatic cover** from the item menu.
 
+### Widgets and native apps
+
+In **Settings → Add a widget**, choose an installed app’s Home widget. Approve the Android prompt and complete any provider setup. Use the widget’s **⋯** menu to resize it, move it up or down, or remove it. Hide the built-in agenda under **Home previews** if your calendar widget already covers it.
+
+| Control | Tap | Hold |
+|---|---|---|
+| Notes | Folio notebooks | Your notes app or supported BOOX notebooks |
+| Library | Folio files | Your reader or supported BOOX bookshelf |
+| New note on Today | Preferred writing action, including BOOX Quick Note on compatible firmware | Folio handwriting or text |
+
+**Settings → Native apps** lets you change each target. **Automatic** checks enabled, exported system components for BOOX actions. On other tablets choose an installed app. A shortcut may open a different tab on some firmware. Only app developers can supply their widgets and decide which taps open the app. A shortcut alone gives Folio no access to a proprietary library, notebook or activity history.
+
 ### Notes and books
 
-Hold **Notes** or **Library** to enter Folio when a native shortcut is active. Toggle **List** and **Covers** beside the search field. Today keeps its text list so note contents stay off Home. Long-press an image or tap its menu to pin, rename or change the cover.
+Tap **Notes** or **Library** and switch between **List** and **Covers**. Hold a cover to pin, rename or change its artwork. The **Open app** control appears when you have a native target.
 
 Automatic previews use Folio’s own ink or text, a readable PDF first page, or an EPUB 2 or 3 package with embedded cover art. The Android renderer runs in an isolated process. Folio reads selected documents when displaying covers. A cloud file provider may retrieve them over the network. The title appears instead for unsupported, protected, unavailable or oversized files. EPUB scans are limited to 4,096 entries and 64 MiB of decompressed data per pass, with an 8 MiB cover limit. BOOX’s private bookshelf and notebook previews stay inside its own apps.
+
+### Progress and reading
+
+Tap **Today** next to **My progress** to switch between today and the current week, starting Monday. The three daily goals start at 10 pages, 150 words and one ink page. **Settings → Reading and writing goals** changes them. Weekly goals are seven times the daily values.
+
+| Metric | What counts |
+|---|---|
+| Pages read | Tap **Read & next** or **Read & finish** in a PDF. Each page of that file counts once per day. Use the arrows to browse without counting, or tap the page number to jump. Folio remembers the current page. |
+| Words added | A successful save records growth beyond the longest word count reached in that note today. Reopening or retyping deleted words up to that count adds nothing. |
+| Ink pages | Each Folio handwriting page edited and saved counts once per day. This measures pages touched, not the volume of handwriting. |
+
+For a book read in another app, tap **Log pages read** on a book preview when available. Tap **+** on Today to set today's **totals**, including work from other apps. For example, after 7 pages in Folio and 5 in a native reader, enter 12. These counters do not monitor other apps. Pasted words can count and word boundaries are approximate in languages without spaces.
 
 ### Calendar and email
 
 1. Set preferred **Calendar** and **Email** apps under **Settings → Native apps** or use Android defaults.
-2. Open **Calendar**. Tap the date, arrows or **Day / Week** to browse. Add tasks without granting calendar access. Use **Connect calendars** for read-only access. Pick one visible calendar or all visible calendars, and filter events and tasks separately. Calendar reads up to 300 matching instances. Disconnect stops reads. Revoke the permission in Android app settings if desired.
-3. Tap an appointment to open it or create a linked task. Use a task’s menu to set or clear its date, or **Create calendar event** to open an editable draft. Confirm the event in the calendar app. Changes to a saved event and to a Folio task are independent.
-4. In **Email**, open the chosen app or compose there. Share plain text from a mail app to **Save to Folio** or choose **Save an email** and paste. Check the subject and optional excerpt before saving. Search saved messages or filter by follow-up status. Tap a saved message to add or complete a task. Deleting the local copy leaves the original and the task intact. Folio does not read or sync the inbox.
+2. Open **Calendar** for a day or week of tasks. **Connect calendars** enables read-only access to visible Android calendars. In **Filters**, tick any combination of calendars, events, tasks and completed tasks. Choose **Apply**. The built-in agenda uses the same event sources. Provider widgets have their own settings.
+3. Tap an appointment to add a linked task. From a task’s menu, set a date or use **Create calendar event** for an editable draft. Confirm the event in your calendar app. Changes to each are independent. Calendar reads up to 300 matching instances. Disconnect to stop reads.
+4. For a live inbox preview, add your mail app’s widget if it has one. **Email** also keeps a separate local collection. Share plain text to **Save to Folio** or paste under **Save an email**. Check the subject and optional excerpt. Search, filter by follow-up status, or tap a saved message to add or complete a task. Deleting a copy leaves the original and the task intact. Folio has no mailbox credentials or inbox sync.
 
-### Day and week summaries
+### AI messages
 
-1. Open **Summary**. Choose Today, This week, Last week or Next week. Weeks begin on Monday. Tasks are included by creation date, due date or recorded completion date. Optionally add event times and titles from the selected calendar source or the subjects of emails saved during the period.
-2. Tap **Prepare summary request**. Read and edit the text. Remove anything sensitive. **Share to app** opens Android’s share sheet. **Copy** works for apps that only accept pasted prompts.
-3. For an answer inside Folio, choose **Connect provider**. Pick [OpenAI](https://platform.openai.com/docs/api-reference/chat/create), [Gemini](https://ai.google.dev/gemini-api/docs/openai), [Claude](https://platform.claude.com/docs/en/api/messages/create) or a custom OpenAI-compatible HTTPS chat completions URL. Enter the exact model ID provided by your account. Custom endpoints must accept a POST without URL credentials, query strings or redirects.
-4. Enter a key to store it encrypted using [Android Keystore](https://developer.android.com/privacy-and-security/keystore), or leave blank and enter it for each request. When you tap **Send to provider**, check the host and model before confirming. **Disconnect** removes the saved provider and key. Direct API use may be billed separately by the provider. There is no shared developer key or Folio server.
+1. Go to **Settings → AI messages → Connect AI provider**. Choose OpenAI, Gemini, Claude or a compatible HTTPS Chat Completions endpoint. Enter the exact model ID and your own API key. Save the key encrypted with [Android Keystore](https://developer.android.com/privacy-and-security/keystore) or enter it per request. A chat subscription may have separate API billing.
+2. Tap the message on Today to review, edit and send a short request. The **Today / This week** progress setting determines the period. The default request contains writing and reading totals, the date and instructions. **Message sources** can add relevant task titles, dates and status, filtered event titles and times, and saved mail subjects. Review the destination, your data and any costs. No document text, ink, email body, attachments or nickname are added automatically.
+3. **Daily message** is a separate opt-in. It allows one automatic attempt on the first visit to Today each day, using daily totals and your selected sources without a review prompt. Changing provider or sources disables this option. Without a fresh reply, Folio can show a brief built-in encouragement. There is no separate AI screen, share-sheet option or clipboard workflow.
+4. For a difficult task, choose **⋯ → Suggest steps with AI**. The request starts with just that title and instructions. Review it before sending, then tick the proposed steps worth adding. Check generated advice for mistakes. Folio never completes tasks or sends emails on the model’s behalf.
+5. **Disconnect and remove key** clears the provider settings and saved credential. This does not erase any data already received by an external provider.
 
 ## Using Folio
 
@@ -156,22 +162,28 @@ Automatic previews use Folio’s own ink or text, a readable PDF first page, or 
 - **New note** follows your choice in **Settings → Native apps**. On Android 14+, Folio first asks a manually selected app to [create a stylus note](https://developer.android.com/develop/ui/views/touch-and-input/stylus-input/create-a-note-taking-app). Otherwise it opens the app. Hold New note for the local handwritten or typed options.
 - **Handwriting** uses a fixed portrait page that fits the window. Tap **Pen** to switch to the eraser. Undo and redo work within the current session. Tap **Touch** to ignore fingers when the device reports stylus input. Tap **Pen only** to restore touch.
 - **Save and export** by leaving the note with the back arrow or tapping the export arrow for a separate PNG or TXT copy. The editor also saves after a short pause.
-- **Open file** adds a shortcut to Folio Library and hands the document to a reader. The reader controls page position, annotation and file support. The menu beside a shortcut lets you forget it without deleting the original.
+- **Open file** adds a shortcut to Folio Library. Read a compatible PDF in Folio, preview a book cover or use **Open in…** for your preferred reader. The menu beside a shortcut lets you forget it without deleting the original.
 - **Tasks** shows all tasks, with completed items last. Today shows up to three open tasks with the earliest dates first. Tap a task to toggle it or use its menu to edit or delete it.
 - **Recent** on Today shows up to four unpinned notes and documents opened through Folio. **See all** also includes pinned work. Folio does not inspect activity in other apps.
 
 ## Troubleshooting
 
 <details>
+<summary>Why is an app missing from Add a widget?</summary>
+
+Folio lists Android Home widgets exposed by the current user’s apps. Firmware can restrict hosting and some apps provide no widgets. Try a native shortcut instead. Use the widget’s menu to resize it if its content is clipped. Colour and refresh frequency are up to the provider.
+</details>
+
+<details>
 <summary>Why is my calendar empty or my mail missing?</summary>
 
-Choose **Events & tasks** and **All visible calendars**. Check Calendar permissions and sync. Some native apps keep data outside the Android provider. Choose the app explicitly in Native apps if the default fails. Email shows only the copies you save. Use a text selection or paste if the mail client has no share command.
+Tick **Events** and **All visible calendars** under **Calendar → Filters**. Check Calendar permissions and sync. Some native apps keep data outside the Android provider. Choose the app explicitly in Native apps if the default fails. Email shows only the copies you save. Use a text selection or paste if the mail client has no share command.
 </details>
 
 <details>
 <summary>My provider returns an error.</summary>
 
-Check the model ID, API credentials, network and quota. A chat subscription may have separate API billing. A custom provider must accept the Chat Completions format and return a non-streaming message. Use Share to app or Copy if it does not.
+Check the model ID, API credentials, network and quota. A chat subscription may have separate API billing. A custom provider must accept the Chat Completions format and return a non-streaming message.
 </details>
 
 <details>
@@ -226,7 +238,9 @@ The Android workflow builds and lints on pushes and pull requests. The release w
 | `Paper.java`, `Landscape.java` | Shared controls, window insets and landscape drawing |
 | `Appearance.java`, `Covers.java`, `BookRenderer.java` | Image import, cover grid and isolated book previews |
 | `Planner.java`, `Agenda.java`, `ShareMail.java` | Dated tasks, filtered events, mail handoff and review |
-| `Summary.java`, `Provider.java` | Editable requests, share sheet, encrypted credentials and direct HTTPS |
+| `Summary.java`, `Provider.java` | Motivational messages, task suggestions, encrypted credentials and HTTPS |
+| `Widgets.java` | Android widget selection, binding, configuration, layout and removal |
+| `Progress.java`, `PageReader.java` | Daily and weekly goals, word and page counters, PDF navigation |
 | `Item.java` | Local metadata and sorting |
 | `Editor.java`, `InkPage.java` | Note storage, strokes, undo, redo and export |
 | `app/src/main/res/` | Vector icons, theme and backup rules |
@@ -239,13 +253,15 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w io.github.intensivefootcream.folio.test/io.github.intensivefootcream.folio.ShortcutChecks
 ```
 
-The checks simulate vendor activities. They validate the Android requests and reject disabled, restricted, non-exported or non-system targets without opening real notebooks. Synthetic tests also cover old data, date boundaries, summary field selection, API message formats and PDF and EPUB 2 and 3 thumbnails, including the return path from an isolated Android service.
+The checks simulate vendor activities. They validate the Android requests and reject disabled, restricted, non-exported or non-system targets without opening real notebooks. Synthetic tests also cover old data, date boundaries, calendar selection, progress deduplication, bundled fonts, AI field selection, API message formats, PDF pages and EPUB 2 and 3 thumbnails, including the return path from an isolated Android service.
 
 ## Compatibility
 
 Android 10 or later, API 29 minimum, targeting API 35. Designed for the BOOX Note Air 6C and other Android e-ink devices. Native BOOX shortcuts are optional.
 
-Tested on the Android 10 x86_64 emulator at 800 × 1120, 1120 × 800 and 412 × 850. Checks included installing over an earlier build, selecting Home, opening Calendar from a pin, returning Home, toggling tasks, reopening saved text, synthetic ink strokes, undo and redo. **No physical tablet tests yet.** Version 1.2 was installed over 1.1 on the portrait emulator, then updated to 1.2.1. A local Android calendar event appeared alongside the dated tasks. Tests included switching cover and list views, saving a shared email as a task, viewing the same task in a week, preparing a summary and checking encrypted test credentials against a changed endpoint. The direct API formats were tested with fixtures. No live provider account or synced mailbox was used. Pen latency, palm rejection, refresh behaviour, vendor shortcuts, file providers and exports need device testing.
+Version 1.3 was installed over 1.2.1 on an Android 10 x86_64 emulator at 800 × 1120. Checks included a real Android Calendar widget with a synthetic local event, a two-page PDF with a repeated page, day and week totals, task and calendar filters, in-app navigation, font loading and AI request fixtures. Earlier versions were also checked at 1120 × 800 and 412 × 850.
+
+**No physical e-ink tablet, live AI account or synced mailbox has been tested.** Pen latency, palm rejection, refresh behaviour, vendor shortcuts, third-party widget layouts and document providers can vary by device. A manufacturer may restrict replacing Home.
 
 The BOOX integration uses community-reported Android actions. See [Ink Home](https://github.com/YadaCoder/ink-home), [SuperBoox’s Notes compatibility notes](https://github.com/rn-os/superboox/blob/86527bd762449e6a1a225c55ddacfb0cf8b88c76/app/src/main/java/com/superboox/quickaccess/BooxNotes.kt) and [this launcher report](https://www.reddit.com/r/Onyx_Boox/comments/1x9pbwg/my_palma_2_pro_as_a_penfirst_productivity_device/). Folio is independent of BOOX.
 
@@ -254,3 +270,5 @@ The BOOX integration uses community-reported Android actions. See [Ink Home](htt
 <img src="docs/images/folio-128.png" width="36" alt="Folio logo">
 
 [MIT](LICENSE) © intensivefootcream
+
+The bundled [Atkinson Hyperlegible](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible) and [Literata](https://github.com/google/fonts/tree/main/ofl/literata) fonts are distributed under the SIL Open Font License 1.1. See the [font licence files](app/src/main/assets/licences).
