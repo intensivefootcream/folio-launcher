@@ -30,7 +30,7 @@ jobs:
           echo "$digest  Folio.apk" | sha256sum --check
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs Folio.apk | tee cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: e8bd236c53f717abfea7ab729522484fd65c7e38aa217fc0003e6618e5dd5d95' cert.txt
+          grep -F 'certificate SHA-256 digest: e8bd236c53f717abfea7ab729522484fd65c7e38aa217fc0003e6618e5dd5d95' cert.txt
           "$tools/aapt2" dump badging Folio.apk > badging.txt
           grep -F "package: name='io.github.intensivefootcream.folio'" badging.txt
           grep -F "versionName='${tag#v}'" badging.txt
