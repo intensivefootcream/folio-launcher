@@ -1,6 +1,6 @@
 {
-  "tag": "v1.0",
-  "blob": "6849b7ef13a8c901e6b8916c52d80d295a2148b8",
-  "sha256": "e55e833bbfafc143edd4f4db37adacaa4b4fecf5578744382b9b55c2c28ef44b",
-  "notes": "A quiet Home screen for Android 10+ e-ink tablets. Download **Folio.apk** (48,752 bytes) below. Open it as an app first. To make it your launcher, use **Settings → Set as Home**.\n\n- Pin six notes, documents or apps.\n- Write a page by hand or type a note. Export PNG or TXT.\n- Keep three open tasks on Today. No network permission or accounts.\n\nTested on an Android 10 emulator. Home selection, access to built-in notebooks, refresh and pen performance vary by firmware. Export notes before uninstalling."
+  "tag": "v1.1",
+  "blob": "90a48f1cef94b8b9949b3b3d40c561736c473862",
+  "sha256": "11afbedd2b024db62daefdd489f973202f0c2a30e41aaa945653db1c9b426084",
+  "notes": "**Native Notes and Library shortcuts**\n\nDownload **Folio.apk** and install over 1.0. No uninstall or new permissions required.\n\n- On compatible BOOX firmware, Notes, New note and Library open BOOX Notes, Quick Note and the stock Library.\n- **Settings → Native apps** shows detected targets. Choose your own apps on any tablet. An existing New note preference is preserved. Choose Automatic to use BOOX Quick Note.\n- Hold any of the three shortcuts for Folio’s local tools. Existing notes and pins stay in Folio. No external notebook data is imported.\n\nBOOX shortcuts depend on firmware and have not been tested on physical hardware. Android 10+, 52,124 bytes."
 }

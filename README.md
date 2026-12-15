@@ -4,11 +4,27 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/folio-launcher/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-22221f?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-434640?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.0"><img alt="48.8 KB" src="https://img.shields.io/badge/v1.0-48.8_KB-434640?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.1"><img alt="52.1 KB" src="https://img.shields.io/badge/v1.1-52.1_KB-434640?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="No Internet permission" src="https://img.shields.io/badge/Internet-none-446052?style=for-the-badge"></a>
 </p>
 
 <p align="center"><b>Press Home to get back to the page, the book and the three things you wanted to do.</b></p>
+
+## Native apps in v1.1
+
+**Keep the Folio desk and use your tablet’s own pen and reading tools.** On supported BOOX firmware, tap Notes for the stock notebook list, New note for a quick note and Library for the built-in bookshelf. Folio launches the original screens. Your work stays in the app that created it.
+
+**Updating from 1.0?** Install [Folio.apk](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.1/Folio.apk) over the existing installation. Keep your app data. Folio respects your earlier New note choice, so switch it to Automatic if you want BOOX Quick Note.
+
+| Shortcut | Automatic on compatible BOOX firmware | Hold to use Folio |
+|---|---|---|
+| Notes | BOOX Notes | Your existing Folio notes |
+| New note on Today | BOOX Quick Note | Choose handwriting or text |
+| Library | BOOX Library | Your Folio file shortcuts |
+
+In **Settings → Native apps**, check each row to see which target Folio detected. You can change each one separately. On any Android tablet, select **Choose an app…** for your own notes app, e-reader or file manager. Pick **Automatic** to restore detection. If Android rejects a shortcut, Folio falls back to its own screen. **Open file** still uses Android’s document picker.
+
+These BOOX shortcuts are firmware-dependent. Android can confirm a screen is available but cannot tell whether the manufacturer displayed the intended tab. Test all three on your device. Automatic detection only considers enabled, exported system components. Folio never reads BOOX’s notebook or reading databases. You can keep pinning apps, local notes and document shortcuts. Recent shows only the notes and documents you opened in Folio.
 
 ## The problem
 
@@ -28,7 +44,7 @@ flowchart TD
   T --> R["Open file"]
   T --> K["Add task"]
   D --> F["Pinned note, file or app"]
-  Q --> N["Ink, text or writing app"]
+  Q --> N["Quick Note, ink, text or writing app"]
   R --> B["Android picker and reader"]
   K --> L["Local checklist"]
 ```
@@ -50,7 +66,7 @@ Actual Android 10 emulator screens with sample content. Your desk starts empty.
 | Today | Notes | Settings |
 |:---:|:---:|:---:|
 | [![Desk, tasks and recent work](docs/images/today.png)](docs/images/today.png) | [![Notes with bookmarks](docs/images/notes.png)](docs/images/notes.png) | [![Home selection and writing preferences](docs/images/options.png)](docs/images/options.png) |
-| Three open tasks | Search and pin | Change Home at any time |
+| Three open tasks | Search and pin | Original settings in 1.0 |
 
 [Landscape tablet](docs/images/wide.png) · [Narrow screen](docs/images/narrow.png)
 
@@ -71,7 +87,7 @@ Folio declares **zero Android permissions**. No Internet permission, analytics, 
 | Access | Purpose | Required? |
 |---|---|---|
 | Home role | Respond to the Home button or gesture | Optional |
-| Launchable and Home activities | List apps, open favourites and offer another Home | Built-in Android queries, no runtime grant |
+| Launchable apps, Home activities and three BOOX packages | List apps and find built-in shortcuts | Built-in Android queries, no runtime grant |
 | Selected document | Keep a read shortcut and pass it to the reader when opened | Only when you choose a file |
 | Export destination | Write a copy of one note as PNG or TXT | Only when you export |
 
@@ -82,10 +98,10 @@ Notes, tasks, preferences and document references are stored in the app's privat
 ## Using Folio
 
 - **My desk** holds six pins. Tap the bookmark beside an item in Notes, Library or All apps. Tap the pin to remove it. Opening a note or file moves it up the list.
-- **New note** offers one handwritten page or a typed note. Change the default under **Settings → New note**. Choosing an external app opens that app's normal entry point.
+- **New note** follows your choice in **Settings → Native apps**. On Android 14+, Folio first asks a manually selected app to [create a stylus note](https://developer.android.com/develop/ui/views/touch-and-input/stylus-input/create-a-note-taking-app). Otherwise it opens the app. Hold New note for the local handwritten or typed options.
 - **Handwriting** uses a fixed portrait page that fits the window. Tap **Pen** to switch to the eraser. Undo and redo work within the current session. Tap **Touch** to ignore fingers when the device reports stylus input. Tap **Pen only** to restore touch.
 - **Save and export** by leaving the note with the back arrow or tapping the export arrow for a separate PNG or TXT copy. The editor also saves after a short pause.
-- **Open file** adds a shortcut to Library and hands the document to a reader. The reader controls page position, annotation and file support. The menu beside a shortcut lets you forget it without deleting the original.
+- **Open file** adds a shortcut to Folio Library and hands the document to a reader. The reader controls page position, annotation and file support. The menu beside a shortcut lets you forget it without deleting the original.
 - **Tasks** shows all tasks, with completed items last. Today shows the three newest open ones. Tap a task to toggle it or use its menu to edit or delete it.
 - **Recent** on Today shows up to four unpinned notes and documents opened through Folio. **See all** also includes pinned work. Folio does not inspect activity in other apps.
 
@@ -94,13 +110,13 @@ Notes, tasks, preferences and document references are stored in the app's privat
 <details>
 <summary>Where are the built-in BOOX notebooks and library?</summary>
 
-Look in All apps first. If your device bundles them inside the factory launcher, try **Settings → Open another Home** and choose the factory launcher. This sends a standard Android Home intent to that launcher. Some firmware restricts it. Switching the default Home back remains an option. Folio cannot read a private notebook database or import proprietary ink strokes.
+Start with **Settings → Native apps**. Select Automatic for Notes and Library. If your firmware offers no direct route, try **Settings → Open another Home** and choose the factory launcher. This sends a standard Android Home intent to that launcher. Some firmware restricts it. Switching the default Home back remains an option. Folio cannot read a private notebook database or import proprietary ink strokes.
 </details>
 
 <details>
 <summary>My pen feels slower than in the factory notes app.</summary>
 
-Folio uses Android touch and stylus events. A manufacturer's own notes app may use a faster pen path. Choose **Settings → New note → Open a writing app** if it appears there. The external app manages its own notes.
+Folio uses Android touch and stylus events. A manufacturer's own notes app may use a faster pen path. Choose **Settings → Native apps → New note → Choose an app…** if it appears there. The external app manages its own notes.
 </details>
 
 <details>
@@ -139,16 +155,29 @@ The Android workflow builds and lints on pushes and pull requests. The release w
 |---|---|
 | `app/src/main/AndroidManifest.xml` | Home and launcher intents, package visibility |
 | `Home.java` | Today, pins, app search, file picker and Home settings |
+| `NativeApps.java` | BOOX system activities, user-selected apps and Android stylus intents |
 | `Paper.java`, `Landscape.java` | Shared controls, window insets and landscape drawing |
 | `Item.java` | Local metadata and sorting |
 | `Editor.java`, `InkPage.java` | Note storage, strokes, undo, redo and export |
 | `app/src/main/res/` | Vector icons, theme and backup rules |
 
+For the isolated shortcut checks, use a test emulator with the debug build installed.
+
+```sh
+gradle :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w io.github.intensivefootcream.folio.test/io.github.intensivefootcream.folio.ShortcutChecks
+```
+
+The checks simulate vendor activities. They validate the Android requests and reject disabled, restricted, non-exported or non-system targets without opening real notebooks.
+
 ## Compatibility
 
-Android 10 or later, API 29 minimum, targeting API 35. Designed for the BOOX Note Air 6C and other Android e-ink devices. No hardware-specific integration is required.
+Android 10 or later, API 29 minimum, targeting API 35. Designed for the BOOX Note Air 6C and other Android e-ink devices. Native BOOX shortcuts are optional.
 
 Tested on the Android 10 x86_64 emulator at 800 × 1120, 1120 × 800 and 412 × 850. Checks included installing over an earlier build, selecting Home, opening Calendar from a pin, returning Home, toggling tasks, reopening saved text, synthetic ink strokes, undo and redo. **No physical tablet tests yet.** Pen latency, palm rejection, refresh behaviour, vendor shortcuts, file providers and exports need device testing.
+
+The BOOX integration uses community-reported Android actions. See [Ink Home](https://github.com/YadaCoder/ink-home), [SuperBoox’s Notes compatibility notes](https://github.com/rn-os/superboox/blob/86527bd762449e6a1a225c55ddacfb0cf8b88c76/app/src/main/java/com/superboox/quickaccess/BooxNotes.kt) and [this launcher report](https://www.reddit.com/r/Onyx_Boox/comments/1x9pbwg/my_palma_2_pro_as_a_penfirst_productivity_device/). Folio is independent of BOOX.
 
 ## Licence
 
