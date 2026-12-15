@@ -17,6 +17,7 @@ import android.provider.*;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
+import io.github.intensivefootcream.folio.NativeApps.Shortcut;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -28,7 +29,9 @@ public class Home extends Paper {
   private static final int[] ICONS = {today, notes, books, tasks, apps, settings};
   private int tab, page;
   private String query = "";
-  private boolean wide, compact, choosing;
+  private boolean wide, compact;
+  private Shortcut choosing;
+  private final NativeApps nativeApps = new NativeApps(this);
   private LinearLayout body, results;
   private List<Item> items, installed;
   private final BroadcastReceiver dateChange =
@@ -45,7 +48,8 @@ public class Home extends Paper {
       tab = b.getInt("tab");
       page = b.getInt("page");
       query = b.getString("q", "");
-      choosing = b.getBoolean("choosing");
+      String pending = b.getString("choosingShortcut");
+      if (pending != null) choosing = Shortcut.valueOf(pending);
     }
   }
 
@@ -54,7 +58,7 @@ public class Home extends Paper {
     b.putInt("tab", tab);
     b.putInt("page", page);
     b.putString("q", query);
-    b.putBoolean("choosing", choosing);
+    if (choosing != null) b.putString("choosingShortcut", choosing.name());
     super.onSaveInstanceState(b);
   }
 
@@ -88,14 +92,14 @@ public class Home extends Paper {
 
   @Override
   public void onBackPressed() {
-    if (choosing) go(5);
+    if (choosing != null) go(5);
     else if (tab != 0) go(0);
     else if (!isHome()) moveTaskToBack(true);
   }
 
   private void go(int n) {
     hideKeys();
-    choosing = false;
+    choosing = null;
     page = 0;
     query = "";
     tab = n;
@@ -148,7 +152,8 @@ public class Home extends Paper {
       area.addView(bar);
       for (int i = 0; i < 6; i++) {
         final int n = i;
-        TextView v = icon(ICONS[i], TABS[i], () -> go(n));
+        TextView v = icon(ICONS[i], TABS[i], () -> navigate(n));
+        localShortcut(v, n);
         if (i == tab) select(v, n);
         grow(bar, v);
       }
@@ -169,11 +174,11 @@ public class Home extends Paper {
     }
     LinearLayout top = row();
     body.addView(top);
-    grow(top, title(choosing ? "Choose a writing app" : TABS[tab], compact ? 30 : 38));
+    grow(top, title(choosing != null ? "App for " + choosing.title : TABS[tab], compact ? 30 : 38));
     if (tab == 1) top.addView(action("New note", add, this::noteMenu, false));
     if (tab == 2) top.addView(action("Add file", add, this::pick, false));
     if (tab == 3) top.addView(action("Add task", add, () -> task(null), false));
-    if (choosing) top.addView(button("Cancel", 0, null, () -> go(5)));
+    if (choosing != null) top.addView(button("Cancel", 0, null, () -> go(5)));
     gap(body, 20);
     rule(body, INK);
     if (tab == 5) {
@@ -205,7 +210,8 @@ public class Home extends Paper {
   }
 
   private TextView nav(int n) {
-    TextView v = button(TABS[n], ICONS[n], null, () -> go(n));
+    TextView v = button(TABS[n], ICONS[n], null, () -> navigate(n));
+    localShortcut(v, n);
     v.setGravity(START | CENTER_VERTICAL);
     v.setTextSize(17);
     v.setMinHeight(dp(56));
@@ -216,7 +222,7 @@ public class Home extends Paper {
   }
 
   private void select(TextView v, int n) {
-    click(v, () -> go(n), INK, false);
+    click(v, () -> navigate(n), INK, false);
     v.setTextColor(WHITE);
     v.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(WHITE));
   }
@@ -244,7 +250,7 @@ public class Home extends Paper {
     gap(body, 22);
     LinearLayout quick = row();
     body.addView(quick);
-    quick(quick, "New note", pen, this::newNote, true);
+    quick(quick, "New note", pen, () -> route(Shortcut.NEW_NOTE), true);
     quick(quick, "Open file", folder, this::pick, false);
     quick(quick, "Add task", add, () -> task(null), false);
     gap(body, 26);
@@ -277,6 +283,12 @@ public class Home extends Paper {
   private void quick(LinearLayout l, String text, int id, Runnable fn, boolean black) {
     if (l.getChildCount() > 0) gap(l, compact ? 6 : 12);
     TextView v = action(text, id, fn, black);
+    if (id == pen)
+      v.setOnLongClickListener(
+          view -> {
+            noteMenu();
+            return true;
+          });
     if (compact) {
       Drawable d = v.getCompoundDrawables()[0];
       v.setCompoundDrawables(null, d, null, null);
@@ -343,7 +355,7 @@ public class Home extends Paper {
                           ? "No tasks yet."
                           : tab == 7
                               ? "Use the bookmark button in Notes, Library or All apps to pin an"
-                                    + " item."
+                                  + " item."
                               : "Nothing here yet.");
       return;
     }
@@ -400,7 +412,7 @@ public class Home extends Paper {
       v.setTextColor(GREY);
     }
     grow(line, v);
-    if (!task && !choosing) {
+    if (!task && choosing == null) {
       if ((tab == 0 || tab == 7) && !compact) {
         TextView tag = cap(i.kind.toUpperCase(Locale.ROOT));
         tag.setTextColor(GREY);
@@ -412,7 +424,7 @@ public class Home extends Paper {
                 (i.pinned ? "Unpin " : "Pin ") + i.name,
                 () -> togglePin(i)));
     }
-    if (!choosing && (!app || tab == 0 || tab == 7))
+    if (choosing == null && (!app || tab == 0 || tab == 7))
       line.addView(icon(more, "Options for " + i.name, () -> menu(i)));
     rule(parent, RULE);
   }
@@ -551,11 +563,81 @@ public class Home extends Paper {
         });
   }
 
-  private void newNote() {
-    String s = prefs.getString("writer", "Ask");
-    if (s.equals("Ask")) noteMenu();
-    else if (s.contains("/")) startApp(s);
-    else create(s);
+  // Keep internal links (including the desk pin manager) local. Only the
+  // navigation controls themselves opt into external apps.
+  private void navigate(int n) {
+    if (n == 1) route(Shortcut.NOTES);
+    else if (n == 2) route(Shortcut.LIBRARY);
+    else go(n);
+  }
+
+  private void localShortcut(View v, int tabNumber) {
+    if (tabNumber == 1 || tabNumber == 2) {
+      v.setOnLongClickListener(
+          view -> {
+            go(tabNumber);
+            return true;
+          });
+    }
+  }
+
+  private void route(Shortcut shortcut) {
+    hideKeys();
+    String mode = prefs.getString(shortcut.key, "Auto");
+    if (mode.equals("Auto")) {
+      List<Intent> candidates = nativeApps.builtIns(shortcut);
+      for (Intent candidate : candidates) if (nativeApps.open(candidate)) return;
+      if (!candidates.isEmpty()) say("BOOX could not open this shortcut. Using Folio.");
+    } else if (mode.contains("/")) {
+      if (nativeApps.openChosen(shortcut, mode)) return;
+      say("Selected app unavailable. Using Folio. Change it in Settings.");
+    } else if (shortcut == Shortcut.NEW_NOTE && (mode.equals("Ink") || mode.equals("Text"))) {
+      create(mode);
+      return;
+    }
+    if (shortcut == Shortcut.NEW_NOTE) noteMenu();
+    else go(shortcut == Shortcut.NOTES ? 1 : 2);
+  }
+
+  private void setShortcut(Shortcut shortcut, String mode, String label) {
+    prefs.edit().putString(shortcut.key, mode).putString(shortcut.key + "Label", label).apply();
+  }
+
+  private void shortcutSetting(Shortcut shortcut) {
+    boolean detected = !nativeApps.builtIns(shortcut).isEmpty();
+    String auto = detected ? shortcut.boox : shortcut.local;
+    String mode = prefs.getString(shortcut.key, "Auto");
+    String current =
+        mode.equals("Auto")
+            ? "Auto · " + auto
+            : prefs.getString(shortcut.key + "Label", shortcut.local);
+    option(
+        shortcut.title + "  ·  " + current,
+        () -> {
+          List<String> labels = new ArrayList<>();
+          labels.add("Automatic · " + auto);
+          labels.add(shortcut.local);
+          if (shortcut == Shortcut.NEW_NOTE) {
+            labels.add("Handwritten page");
+            labels.add("Text note");
+          }
+          labels.add("Choose an app…");
+          choose(
+              shortcut.title,
+              labels.toArray(new String[0]),
+              n -> {
+                if (n == labels.size() - 1) {
+                  choosing = shortcut;
+                  tab = 4;
+                  query = "";
+                  page = 0;
+                } else {
+                  setShortcut(
+                      shortcut, new String[] {"Auto", "Local", "Ink", "Text"}[n], labels.get(n));
+                }
+                draw();
+              });
+        });
   }
 
   private void noteMenu() {
@@ -585,8 +667,8 @@ public class Home extends Paper {
       return;
     }
     if (i.kind.equals("App")) {
-      if (choosing) {
-        prefs.edit().putString("writer", i.target).putString("writerLabel", i.name).apply();
+      if (choosing != null) {
+        setShortcut(choosing, i.target, i.name);
         go(5);
       } else startApp(i.target);
       return;
@@ -720,33 +802,16 @@ public class Home extends Paper {
     option("Open another Home", this::otherHomes);
     option("Android settings", () -> launch(new Intent(Settings.ACTION_SETTINGS)));
     gap(body, 20);
+    body.addView(cap("NATIVE APPS"));
+    shortcutSetting(Shortcut.NOTES);
+    shortcutSetting(Shortcut.NEW_NOTE);
+    shortcutSetting(Shortcut.LIBRARY);
+    hint(
+        body,
+        "Auto uses available BOOX screens. Hold Notes, Library or New note on Today to use Folio"
+            + " instead.");
+    gap(body, 14);
     body.addView(cap("PREFERENCES"));
-    option(
-        "New note  ·  " + prefs.getString("writerLabel", "Ask each time"),
-        () -> {
-          String[] labels = {
-            "Ask each time", "Handwritten page", "Text note", "Open a writing app"
-          };
-          choose(
-              "New note on Today",
-              labels,
-              n -> {
-                if (n == 3) {
-                  tab = 4;
-                  choosing = true;
-                  page = 0;
-                  query = "";
-                  draw();
-                } else {
-                  prefs
-                      .edit()
-                      .putString("writer", new String[] {"Ask", "Ink", "Text"}[n])
-                      .putString("writerLabel", labels[n])
-                      .apply();
-                  draw();
-                }
-              });
-        });
     option(
         prefs.getBoolean("clean", true) ? "Show status bar" : "Hide status bar",
         () -> {
@@ -756,7 +821,7 @@ public class Home extends Paper {
         });
     option("Manage desk pins", () -> go(7));
     gap(body, 24);
-    body.addView(cap("FOLIO   /   1.0"));
+    body.addView(cap("FOLIO   /   1.1"));
     hint(
         body,
         "Folio keeps notes and tasks on this device. Export important notes before uninstalling."
