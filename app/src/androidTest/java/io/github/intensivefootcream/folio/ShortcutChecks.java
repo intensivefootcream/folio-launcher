@@ -134,7 +134,11 @@ public class ShortcutChecks extends Instrumentation {
       s.installed = false;
       for (Shortcut shortcut : Shortcut.values())
         check(s.builtIns(shortcut).isEmpty(), "No vendor activity");
-      status.putString("stream", "PASS · shortcut routing, availability and fallback checks");
+      ProductChecks.run(getTargetContext());
+      status.putString(
+          "stream",
+          "PASS · shortcuts, legacy data, tasks, date filters, summary privacy, API formats, PDF,"
+              + " EPUB 2 and 3");
       finish(Activity.RESULT_OK, status);
     } catch (Throwable failure) {
       status.putString("stream", android.util.Log.getStackTraceString(failure));

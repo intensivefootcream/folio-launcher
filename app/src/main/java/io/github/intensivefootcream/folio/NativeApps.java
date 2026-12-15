@@ -16,7 +16,9 @@ class NativeApps {
   enum Shortcut {
     NOTES("Notes", "notesApp", "BOOX Notes", "Folio Notes"),
     LIBRARY("Library", "libraryApp", "BOOX Library", "Folio Library"),
-    NEW_NOTE("New note", "writer", "BOOX Quick Note", "Ask each time");
+    NEW_NOTE("New note", "writer", "BOOX Quick Note", "Ask each time"),
+    CALENDAR("Calendar", "calendarApp", "", "Device default"),
+    MAIL("Email", "emailApp", "", "Device default");
     final String title, key, boox, local;
 
     Shortcut(String title, String key, String boox, String local) {

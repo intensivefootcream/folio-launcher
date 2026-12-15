@@ -1,0 +1,4 @@
+<resources>
+  <item name="subject" type="id"/>
+  <item name="excerpt" type="id"/>
+</resources>

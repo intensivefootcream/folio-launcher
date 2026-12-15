@@ -41,7 +41,7 @@ public class Editor extends Paper {
             }));
     name = input("Title");
     name.setText(item.name);
-    name.setTypeface(Typeface.SERIF);
+    name.setTypeface(font(true));
     grow(bar, name);
     bar.addView(icon(export, "Export a copy", this::exportNote));
     rule(root, INK);
@@ -92,6 +92,7 @@ public class Editor extends Paper {
         ink.requestFocus();
       } else {
         text = new EditText(this);
+        text.setTypeface(font(false));
         text.setTextColor(INK);
         text.setTextSize(20);
         text.setGravity(TOP | START);

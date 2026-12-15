@@ -16,6 +16,31 @@ import android.widget.*;
 abstract class Paper extends Activity {
   static final int INK = 0xff121212, WHITE = Color.WHITE, GREY = 0xff505050, RULE = 0xffb0b0b0;
   SharedPreferences prefs;
+  static final String[] PALETTES = {
+    "Monochrome", "Baltic blue", "Pine green", "Terracotta", "Mulberry"
+  };
+  static final int[] ACCENTS = {INK, 0xff194b82, 0xff125442, 0xff943618, 0xff662c66};
+  static final String[] FONTS = {"Classic", "Sans serif", "Book serif", "Condensed", "Monospace"};
+
+  int accent() {
+    return ACCENTS[prefs.getInt("palette", 0)];
+  }
+
+  Typeface font(boolean headline) {
+    switch (prefs.getInt("face", 0)) {
+      case 1:
+        return Typeface.SANS_SERIF;
+      case 2:
+        return Typeface.SERIF;
+      case 3:
+        return Typeface.create("sans-serif-condensed", Typeface.NORMAL);
+      case 4:
+        return Typeface.MONOSPACE;
+      default:
+        return headline ? Typeface.SERIF : Typeface.SANS_SERIF;
+    }
+  }
+
   LinearLayout root;
 
   int dp(float x) {
@@ -97,6 +122,7 @@ abstract class Paper extends Activity {
   TextView label(String t, int size) {
     TextView v = new TextView(this);
     v.setText(t);
+    v.setTypeface(font(false));
     v.setTextSize(size);
     v.setTextColor(INK);
     v.setGravity(CENTER_VERTICAL);
@@ -106,14 +132,16 @@ abstract class Paper extends Activity {
 
   TextView title(String t, int size) {
     TextView v = label(t, size);
-    v.setTypeface(Typeface.SERIF);
+    v.setTypeface(font(true));
+    v.setTextColor(accent());
     return v;
   }
 
   TextView cap(String t) {
     TextView v = label(t, 12);
     v.setLetterSpacing(.13f);
-    v.setTypeface(Typeface.DEFAULT_BOLD);
+    v.setTypeface(font(false), Typeface.BOLD);
+    v.setTextColor(accent());
     return v;
   }
 
@@ -129,7 +157,7 @@ abstract class Paper extends Activity {
 
   void click(View v, Runnable fn, int normal, boolean border) {
     StateListDrawable s = new StateListDrawable();
-    int down = normal == INK ? 0xff444444 : 0xffdddddd;
+    int down = normal == accent() ? 0xff444444 : 0xffdddddd;
     s.addState(new int[] {android.R.attr.state_pressed}, bg(down, border));
     s.addState(new int[] {android.R.attr.state_focused}, bg(down, border));
     s.addState(new int[] {}, bg(normal, border));
@@ -145,6 +173,7 @@ abstract class Paper extends Activity {
     v.setGravity(CENTER);
     if (icon != 0) {
       Drawable d = getDrawable(icon).mutate();
+      d.setTint(accent());
       d.setBounds(0, 0, dp(22), dp(22));
       v.setCompoundDrawables(d, null, null, null);
       v.setCompoundDrawablePadding(t.isEmpty() ? 0 : dp(10));
@@ -161,7 +190,7 @@ abstract class Paper extends Activity {
 
   TextView action(String t, int res, Runnable fn, boolean black) {
     TextView v = button(t, res, null, fn);
-    click(v, fn, black ? INK : WHITE, true);
+    click(v, fn, black ? accent() : WHITE, true);
     if (black) {
       v.setTextColor(WHITE);
       v.setCompoundDrawableTintList(ColorStateList.valueOf(WHITE));
@@ -171,6 +200,7 @@ abstract class Paper extends Activity {
 
   EditText input(String hint) {
     EditText e = new EditText(this);
+    e.setTypeface(font(false));
     e.setHint(hint);
     e.setTextColor(INK);
     e.setHintTextColor(GREY);

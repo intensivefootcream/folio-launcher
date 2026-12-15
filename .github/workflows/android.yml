@@ -30,4 +30,5 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --print-certs "$APK"
           "$tools/aapt2" dump badging "$APK" | tee /tmp/badging
-          ! grep -q '^uses-permission' /tmp/badging
+          grep '^uses-permission' /tmp/badging | cut -d"'" -f2 | sort > /tmp/actual-permissions
+          printf '%s\n' android.permission.INTERNET android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions

@@ -7,7 +7,8 @@ import org.json.*;
 final class Item {
   String key, kind, name, target = "";
   boolean pinned, done;
-  long time;
+  long time, completed;
+  String due = "", source = "";
 
   Item(String kind, String name) {
     this.kind = kind;
@@ -21,7 +22,17 @@ final class Item {
   }
 
   void save(SharedPreferences prefs) {
-    JSONArray a = new JSONArray().put(kind).put(name).put(target).put(pinned).put(done).put(time);
+    JSONArray a =
+        new JSONArray()
+            .put(kind)
+            .put(name)
+            .put(target)
+            .put(pinned)
+            .put(done)
+            .put(time)
+            .put(due)
+            .put(source)
+            .put(completed);
     prefs.edit().putString(key, a.toString()).apply();
   }
 
@@ -35,6 +46,9 @@ final class Item {
       i.pinned = a.getBoolean(3);
       i.done = a.getBoolean(4);
       i.time = a.getLong(5);
+      i.due = a.optString(6);
+      i.source = a.optString(7);
+      i.completed = a.optLong(8);
       return i;
     } catch (JSONException e) {
       return null;
