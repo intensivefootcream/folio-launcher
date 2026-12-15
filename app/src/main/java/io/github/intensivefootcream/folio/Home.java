@@ -959,7 +959,7 @@ public class Home extends Paper {
         });
     option("Manage desk pins", () -> go(7));
     gap(body, 24);
-    body.addView(cap("FOLIO   /   1.2"));
+    body.addView(cap("FOLIO   /   1.2.1"));
     hint(
         body,
         "Folio keeps notes and tasks on this device. Export important notes before uninstalling."

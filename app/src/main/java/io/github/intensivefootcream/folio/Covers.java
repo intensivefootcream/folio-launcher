@@ -212,6 +212,28 @@ final class Covers {
         });
   }
 
+  // Messenger unmarshals framework classes. Transmit the platform receiver and its
+  // Binder callback without the local subclass or the UI objects it encloses.
+  static void request(
+      IBinder binder, ParcelFileDescriptor file, boolean epub, ResultReceiver receiver)
+      throws RemoteException {
+    Parcel parcel = Parcel.obtain();
+    try {
+      receiver.writeToParcel(parcel, 0);
+      parcel.setDataPosition(0);
+      ResultReceiver callback = ResultReceiver.CREATOR.createFromParcel(parcel);
+      Bundle data = new Bundle();
+      data.putParcelable("file", file);
+      data.putBoolean("epub", epub);
+      data.putParcelable("reply", callback);
+      Message msg = Message.obtain();
+      msg.setData(data);
+      new Messenger(binder).send(msg);
+    } finally {
+      parcel.recycle();
+    }
+  }
+
   private void book(Item item, TextView title, ImageView image) {
     Uri uri = Uri.parse(item.target);
     if (!"content".equals(uri.getScheme())) return;
@@ -264,13 +286,7 @@ final class Covers {
                   return;
                 }
                 try (ParcelFileDescriptor file = cr.openFileDescriptor(uri, "r")) {
-                  Message msg = Message.obtain();
-                  Bundle data = new Bundle();
-                  data.putParcelable("file", file);
-                  data.putBoolean("epub", epub);
-                  data.putParcelable("reply", this);
-                  msg.setData(data);
-                  new Messenger(binder).send(msg);
+                  request(binder, file, epub, this);
                 }
               } catch (Exception e) {
                 main.post(this::stop);

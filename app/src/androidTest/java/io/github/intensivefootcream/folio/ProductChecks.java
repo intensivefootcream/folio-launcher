@@ -17,6 +17,50 @@ final class ProductChecks {
     if (!ok) throw new AssertionError(name);
   }
 
+  private static void service(Context c, File tmp, boolean epub) throws Exception {
+    java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+    class Job extends ResultReceiver implements ServiceConnection {
+      volatile boolean valid;
+
+      Job() {
+        super(new Handler(Looper.getMainLooper()));
+      }
+
+      @Override
+      protected void onReceiveResult(int code, Bundle bundle) {
+        Bitmap thumb = bundle.getParcelable("cover");
+        valid = thumb != null && thumb.getWidth() == 300 && thumb.getPixel(110, 110) == Color.RED;
+        latch.countDown();
+      }
+
+      @Override
+      public void onServiceDisconnected(ComponentName name) {
+        latch.countDown();
+      }
+
+      @Override
+      public void onServiceConnected(ComponentName name, IBinder binder) {
+        try (ParcelFileDescriptor file =
+            ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY)) {
+          Covers.request(binder, file, epub, this);
+        } catch (Exception e) {
+          latch.countDown();
+        }
+      }
+    }
+    Job job = new Job();
+    check(
+        c.bindService(new Intent(c, BookRenderer.class), job, Context.BIND_AUTO_CREATE),
+        "bind renderer");
+    try {
+      check(
+          latch.await(18, java.util.concurrent.TimeUnit.SECONDS) && job.valid,
+          epub ? "isolated EPUB" : "isolated PDF");
+    } finally {
+      c.unbindService(job);
+    }
+  }
+
   static void run(Context c) throws Exception {
     LocalDate day = LocalDate.of(2026, 12, 15);
     check(Agenda.monday(day).equals(day.minusDays(1)), "week start");
@@ -94,6 +138,7 @@ final class ProductChecks {
       } finally {
         doc.close();
       }
+      service(c, tmp, false);
       Bitmap pdf =
           BookRenderer.pdf(ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY));
       check(
@@ -114,6 +159,7 @@ final class ProductChecks {
           zip.write(xml.getBytes(StandardCharsets.UTF_8));
           zip.closeEntry();
         }
+        service(c, tmp, true);
         Bitmap epub =
             BookRenderer.epub(ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY));
         check(epub != null && epub.getPixel(10, 10) == Color.RED, "EPUB " + version);

@@ -4,13 +4,15 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/folio-launcher/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-22221f?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-434640?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.2"><img alt="90.7 KB" src="https://img.shields.io/badge/v1.2-90.7_KB-434640?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.2.1"><img alt="90.9 KB" src="https://img.shields.io/badge/v1.2.1-90.9_KB-434640?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Direct API optional" src="https://img.shields.io/badge/Direct_API-optional-446052?style=for-the-badge"></a>
 </p>
 
 <p align="center"><b>Press Home to get back to the page, the book and the three things you wanted to do.</b></p>
 
-## New in 1.2
+## New in 1.2.1
+
+**Install 1.2.1 for automatic book covers.** This patch fixes the Android handoff between the isolated renderer and Library in 1.2.
 
 **Choose what you see when you sit down to read.** Keep the monochrome desk, or add a colour accent, a favourite illustration and book covers. A navigation column without the top logo makes room for Calendar, Email and Summary. On a narrow window, find these under **More (⋮)**.
 
@@ -18,13 +20,13 @@
 - **Calendar** puts appointments and dated tasks together. Tap an event or a saved email to make a task.
 - **Summary** prepares a day or week for review. Edit the request, then share it to another app or send it to a provider you choose.
 
-[Download Folio 1.2](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2/Folio.apk) · [Earlier 1.1 build without Internet or calendar permissions](https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.1)
+[Download Folio 1.2.1](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2.1/Folio.apk) · [Earlier 1.1 build without Internet or calendar permissions](https://github.com/intensivefootcream/folio-launcher/releases/tag/v1.1)
 
 ## Native apps
 
 **Keep the Folio desk and use your tablet’s own pen and reading tools.** On supported BOOX firmware, tap Notes for the stock notebook list, New note for a quick note and Library for the built-in bookshelf. Folio launches the original screens. Your work stays in the app that created it.
 
-**Updating from 1.0 or 1.1?** Install [Folio.apk](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2/Folio.apk) over the existing installation. Keep your app data. Folio respects your earlier New note choice, so switch it to Automatic if you want BOOX Quick Note.
+**Updating from 1.0, 1.1 or 1.2?** Install [Folio.apk](https://github.com/intensivefootcream/folio-launcher/releases/download/v1.2.1/Folio.apk) over the existing installation. Keep your app data. Folio respects your earlier New note choice, so switch it to Automatic if you want BOOX Quick Note.
 
 | Shortcut | Automatic on compatible BOOX firmware | Hold to use Folio |
 |---|---|---|
@@ -237,13 +239,13 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w io.github.intensivefootcream.folio.test/io.github.intensivefootcream.folio.ShortcutChecks
 ```
 
-The checks simulate vendor activities. They validate the Android requests and reject disabled, restricted, non-exported or non-system targets without opening real notebooks. Synthetic tests also cover old data, date boundaries, summary field selection, API message formats and PDF and EPUB thumbnails.
+The checks simulate vendor activities. They validate the Android requests and reject disabled, restricted, non-exported or non-system targets without opening real notebooks. Synthetic tests also cover old data, date boundaries, summary field selection, API message formats and PDF and EPUB 2 and 3 thumbnails, including the return path from an isolated Android service.
 
 ## Compatibility
 
 Android 10 or later, API 29 minimum, targeting API 35. Designed for the BOOX Note Air 6C and other Android e-ink devices. Native BOOX shortcuts are optional.
 
-Tested on the Android 10 x86_64 emulator at 800 × 1120, 1120 × 800 and 412 × 850. Checks included installing over an earlier build, selecting Home, opening Calendar from a pin, returning Home, toggling tasks, reopening saved text, synthetic ink strokes, undo and redo. **No physical tablet tests yet.** Version 1.2 was installed over 1.1 on the portrait emulator. Tests included switching cover and list views, saving a shared email as a task, viewing the same task in a week, preparing a summary and checking encrypted test credentials against a changed endpoint. The direct API formats were tested with fixtures. No live provider account or synced mailbox was used. Pen latency, palm rejection, refresh behaviour, vendor shortcuts, file providers and exports need device testing.
+Tested on the Android 10 x86_64 emulator at 800 × 1120, 1120 × 800 and 412 × 850. Checks included installing over an earlier build, selecting Home, opening Calendar from a pin, returning Home, toggling tasks, reopening saved text, synthetic ink strokes, undo and redo. **No physical tablet tests yet.** Version 1.2 was installed over 1.1 on the portrait emulator, then updated to 1.2.1. A local Android calendar event appeared alongside the dated tasks. Tests included switching cover and list views, saving a shared email as a task, viewing the same task in a week, preparing a summary and checking encrypted test credentials against a changed endpoint. The direct API formats were tested with fixtures. No live provider account or synced mailbox was used. Pen latency, palm rejection, refresh behaviour, vendor shortcuts, file providers and exports need device testing.
 
 The BOOX integration uses community-reported Android actions. See [Ink Home](https://github.com/YadaCoder/ink-home), [SuperBoox’s Notes compatibility notes](https://github.com/rn-os/superboox/blob/86527bd762449e6a1a225c55ddacfb0cf8b88c76/app/src/main/java/com/superboox/quickaccess/BooxNotes.kt) and [this launcher report](https://www.reddit.com/r/Onyx_Boox/comments/1x9pbwg/my_palma_2_pro_as_a_penfirst_productivity_device/). Folio is independent of BOOX.
 
