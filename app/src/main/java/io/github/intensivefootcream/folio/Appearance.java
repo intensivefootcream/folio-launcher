@@ -49,6 +49,18 @@ final class Appearance {
   }
 
   void settings() {
+    h.option(
+        "Theme  ·  " + THEMES[h.prefs.getInt("theme", 0)],
+        () ->
+            h.choose(
+                "Theme",
+                THEMES,
+                n -> {
+                  if (n != h.prefs.getInt("theme", 0)) {
+                    h.prefs.edit().putInt("theme", n).apply();
+                    h.recreate();
+                  }
+                }));
     setting("Colour", "palette", PALETTES);
     h.option("Typeface  ·  " + FONTS[h.prefs.getInt("face", 7)], this::fonts);
     h.option("Illustration  ·  " + ART[style()], this::gallery);
@@ -82,14 +94,14 @@ final class Appearance {
       h.gap(example, 4);
       example.addView(body);
       list.addView(example);
-      h.rule(list, RULE);
+      h.rule(list, h.ruleColor);
       h.click(
           example,
           () -> {
             dialog.dismiss();
             set("face", index);
           },
-          WHITE,
+          h.paperColor,
           false);
     }
     dialog.show();
@@ -125,7 +137,7 @@ final class Appearance {
               d.dismiss();
               set("art", n);
             },
-            WHITE,
+            h.paperColor,
             style() == n);
         if (c == 0) h.gap(line, 6);
       }
@@ -140,7 +152,7 @@ final class Appearance {
               d.dismiss();
               set("art", 6);
             }));
-    h.rule(content, RULE);
+    h.rule(content, h.ruleColor);
     h.hint(
         content,
         "Use 1040 × 432 px (65∶27). PNG, JPEG or WebP up to 32 megapixels. White or transparent"

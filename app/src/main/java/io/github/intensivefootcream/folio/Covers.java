@@ -107,8 +107,10 @@ final class Covers {
         int n = d.readInt();
         if (n < 1) return null;
         Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pen.setColor(0xffcccccc);
-        for (int y = 25; y < 400; y += 16) c.drawLine(9, y, 291, y, pen);
+        c.save();
+        c.scale(.25f, .25f);
+        InkPage.guide(c, h.prefs.getInt("template:" + i.key, 0), false);
+        c.restore();
         pen.setStyle(Paint.Style.STROKE);
         pen.setStrokeCap(Paint.Cap.ROUND);
         pen.setStrokeJoin(Paint.Join.ROUND);
@@ -136,7 +138,7 @@ final class Covers {
         String t = new String(chars, 0, n);
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTextSize(20);
-        p.setColor(Paper.INK);
+        p.setColor(Color.BLACK);
         p.setTypeface(h.font(false));
         c.translate(20, 18);
         StaticLayout.Builder.obtain(t, 0, t.length(), p, 260)
@@ -154,7 +156,7 @@ final class Covers {
     h.grow(line, cell);
     h.pad(cell, 6, 6);
     FrameLayout frame = new FrameLayout(h);
-    frame.setBackground(h.bg(Color.WHITE, true));
+    frame.setBackground(h.bg(h.paperColor, true));
     h.pad(frame, 3, 3);
     LinearLayout.LayoutParams size =
         new LinearLayout.LayoutParams(h.dp(height * 3 / 4), h.dp(height));
@@ -169,11 +171,12 @@ final class Covers {
     ImageView image = new ImageView(h);
     frame.addView(image);
     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    if (h.accent() == Paper.INK) {
+    if (h.accent() == h.inkColor) {
       ColorMatrix matrix = new ColorMatrix();
       matrix.setSaturation(0);
       image.setColorFilter(new ColorMatrixColorFilter(matrix));
     }
+    if (h.dark && item.note() && !manual(item)) image.setColorFilter(h.documentFilter());
     frame.setOnClickListener(v -> h.open(item));
     frame.setOnLongClickListener(
         v -> {

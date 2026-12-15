@@ -15,7 +15,8 @@ import java.time.LocalDate;
 public final class PageReader extends Paper implements ServiceConnection {
   private Item book;
   private int page, count, request;
-  private boolean bound, ready;
+  private boolean bound, ready, original;
+  private TextView originalButton;
   private IBinder renderer;
   private ImageView image;
   private TextView status, prev, next;
@@ -36,13 +37,27 @@ public final class PageReader extends Paper implements ServiceConnection {
     title.setMaxLines(2);
     title.setEllipsize(android.text.TextUtils.TruncateAt.END);
     grow(bar, title);
+    if (dark) {
+      originalButton =
+          button(
+              "Original",
+              0,
+              "Toggle original PDF colours",
+              () -> {
+                original = !original;
+                originalButton.setText(original ? R.string.night : R.string.original);
+                image.setColorFilter(original ? null : documentFilter());
+              });
+      originalButton.setVisibility(View.GONE);
+      bar.addView(originalButton);
+    }
     bar.addView(button("Open in…", 0, null, this::external));
-    rule(root, RULE);
+    rule(root, ruleColor);
     image = new ImageView(this);
     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
     grow(root, image);
     image.setContentDescription("Document preview");
-    if (accent() == INK) {
+    if (accent() == inkColor) {
       ColorMatrix matrix = new ColorMatrix();
       matrix.setSaturation(0);
       image.setColorFilter(new ColorMatrixColorFilter(matrix));
@@ -77,6 +92,7 @@ public final class PageReader extends Paper implements ServiceConnection {
 
   private void fallback(String message) {
     ready = false;
+    if (originalButton != null) originalButton.setVisibility(View.GONE);
     request++;
     status.setText(getString(R.string.open_external, message));
     status.setOnClickListener(v -> external());
@@ -182,6 +198,8 @@ public final class PageReader extends Paper implements ServiceConnection {
             page = data.getInt("page");
             count = data.getInt("count");
             prefs.edit().putInt("page:" + book.key, page).apply();
+            if (originalButton != null) originalButton.setVisibility(View.VISIBLE);
+            image.setColorFilter(original ? null : documentFilter());
             image.setImageBitmap(pageImage);
             status.setText(getString(R.string.page_status, page + 1, count));
             prev.setEnabled(page > 0);

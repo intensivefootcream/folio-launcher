@@ -1,0 +1,70 @@
+name: Build and publish version tag
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency: folio-${{ github.ref }}
+jobs:
+  publish:
+    if: github.repository == 'intensivefootcream/folio-launcher'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check release tag
+        run: '[[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+      - name: Install Android SDK and run checks
+        run: |
+          set -euo pipefail
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          gradle --no-daemon :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Sign release with the Folio key
+        env:
+          KEY_DATA: ${{ secrets.FOLIO_KEYSTORE_BASE64 }}
+          FOLIO_PASSWORD: ${{ secrets.FOLIO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$KEY_DATA" || -z "$FOLIO_PASSWORD" ]]; then
+            echo "Configure FOLIO_KEYSTORE_BASE64 and FOLIO_PASSWORD in repository Actions secrets first."
+            exit 1
+          fi
+          export FOLIO_STORE="$RUNNER_TEMP/Folio.p12"
+          trap 'rm -f "$FOLIO_STORE"' EXIT
+          printf '%s' "$KEY_DATA" | base64 --decode > "$FOLIO_STORE"
+          unset KEY_DATA
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Folio.apk
+      - name: Verify signature, version and permissions
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs Folio.apk > cert.txt
+          grep -F 'certificate SHA-256 digest: e8bd236c53f717abfea7ab729522484fd65c7e38aa217fc0003e6618e5dd5d95' cert.txt
+          "$tools/aapt2" dump badging Folio.apk > badging.txt
+          grep -F "package: name='io.github.intensivefootcream.folio'" badging.txt
+          grep -F "versionName='${GITHUB_REF_NAME#v}'" badging.txt
+          grep '^uses-permission' badging.txt | cut -d"'" -f2 | sort > /tmp/actual-permissions
+          printf '%s\n' android.permission.BIND_APPWIDGET android.permission.INTERNET android.permission.PACKAGE_USAGE_STATS android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions
+          printf 'Install Folio.apk over an existing release.\n\nSHA-256 %s\n' "$(sha256sum Folio.apk | cut -d' ' -f1)" > notes.md
+      - name: Publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release already exists. Leaving its assets untouched."
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" Folio.apk --verify-tag --title "Folio $GITHUB_REF_NAME" --generate-notes --notes-file notes.md

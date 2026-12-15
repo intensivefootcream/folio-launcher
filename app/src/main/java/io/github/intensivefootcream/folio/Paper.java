@@ -14,12 +14,15 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
 abstract class Paper extends Activity {
-  static final int INK = 0xff121212, WHITE = Color.WHITE, GREY = 0xff505050, RULE = 0xffb0b0b0;
+  int inkColor = 0xff121212,
+      paperColor = Color.WHITE,
+      secondaryColor = 0xff505050,
+      ruleColor = 0xffb0b0b0;
   SharedPreferences prefs;
   static final String[] PALETTES = {
     "Monochrome", "Baltic blue", "Pine green", "Terracotta", "Mulberry"
   };
-  static final int[] ACCENTS = {INK, 0xff194b82, 0xff125442, 0xff943618, 0xff662c66};
+  static final int[] ACCENTS = {0xff121212, 0xff194b82, 0xff125442, 0xff943618, 0xff662c66};
   static final String[] FONTS = {
     "Classic",
     "Sans serif",
@@ -31,8 +34,23 @@ abstract class Paper extends Activity {
     "Literata + Atkinson"
   };
 
+  static final String[] THEMES = {"Light", "AMOLED", "System"};
+  boolean dark;
+  private static final int[] NIGHT = {Color.WHITE, 0xff9fceff, 0xff95dfbd, 0xffffb193, 0xffe6b2ed};
+
   int accent() {
+    if (dark) return NIGHT[prefs.getInt("palette", 0)];
     return ACCENTS[prefs.getInt("palette", 0)];
+  }
+
+  ColorMatrixColorFilter documentFilter() {
+    ColorMatrix matrix = new ColorMatrix();
+    if (accent() == inkColor) matrix.setSaturation(0);
+    if (dark)
+      matrix.postConcat(
+          new ColorMatrix(
+              new float[] {-1, 0, 0, 0, 255, 0, -1, 0, 0, 255, 0, 0, -1, 0, 255, 0, 0, 0, 1, 0}));
+    return new ColorMatrixColorFilter(matrix);
   }
 
   Typeface font(boolean headline) {
@@ -80,9 +98,34 @@ abstract class Paper extends Activity {
 
   @Override
   protected void onCreate(Bundle b) {
-    super.onCreate(b);
     prefs = getSharedPreferences("paper", MODE_PRIVATE);
+    int mode = prefs.getInt("theme", 0);
+    dark =
+        mode == 1
+            || mode == 2
+                && (getResources().getConfiguration().uiMode
+                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    setTheme(dark ? R.style.PaperDark : R.style.Paper);
+    super.onCreate(b);
+    if (dark) {
+      paperColor = Color.BLACK;
+      inkColor = Color.WHITE;
+      secondaryColor = 0xffcccccc;
+      ruleColor = 0xff646464;
+    }
+    getWindow().setBackgroundDrawable(new ColorDrawable(paperColor));
+    getWindow().setNavigationBarContrastEnforced(false);
+    getWindow().setStatusBarContrastEnforced(false);
+    if (Build.VERSION.SDK_INT >= 30) {
+      WindowInsetsController control = getWindow().getInsetsController();
+      int flags =
+          WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+              | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+      if (control != null) control.setSystemBarsAppearance(dark ? 0 : flags, flags);
+    }
     root = col();
+    root.setBackgroundColor(paperColor);
     setContentView(root);
     if (Build.VERSION.SDK_INT >= 30) {
       getWindow().setDecorFitsSystemWindows(false);
@@ -143,7 +186,7 @@ abstract class Paper extends Activity {
     v.setText(t);
     v.setTypeface(font(false));
     v.setTextSize(size);
-    v.setTextColor(INK);
+    v.setTextColor(inkColor);
     v.setGravity(CENTER_VERTICAL);
     v.setIncludeFontPadding(false);
     return v;
@@ -168,7 +211,7 @@ abstract class Paper extends Activity {
     GradientDrawable g = new GradientDrawable();
     g.setColor(color);
     if (border) {
-      g.setStroke(dp(1), INK);
+      g.setStroke(dp(1), inkColor);
       g.setCornerRadius(dp(5));
     }
     return g;
@@ -176,7 +219,7 @@ abstract class Paper extends Activity {
 
   void click(View v, Runnable fn, int normal, boolean border) {
     StateListDrawable s = new StateListDrawable();
-    int down = normal == accent() ? 0xff444444 : 0xffdddddd;
+    int down = (normal == accent()) != dark ? 0xff464646 : 0xffdddddd;
     s.addState(new int[] {android.R.attr.state_pressed}, bg(down, border));
     s.addState(new int[] {android.R.attr.state_focused}, bg(down, border));
     s.addState(new int[] {}, bg(normal, border));
@@ -198,7 +241,7 @@ abstract class Paper extends Activity {
       v.setCompoundDrawablePadding(t.isEmpty() ? 0 : dp(10));
     }
     if (desc != null) v.setContentDescription(desc);
-    click(v, fn, WHITE, false);
+    click(v, fn, paperColor, false);
     pad(v, t.isEmpty() ? 13 : 8, 0);
     return v;
   }
@@ -209,10 +252,10 @@ abstract class Paper extends Activity {
 
   TextView action(String t, int res, Runnable fn, boolean black) {
     TextView v = button(t, res, null, fn);
-    click(v, fn, black ? accent() : WHITE, true);
+    click(v, fn, black ? accent() : paperColor, true);
     if (black) {
-      v.setTextColor(WHITE);
-      v.setCompoundDrawableTintList(ColorStateList.valueOf(WHITE));
+      v.setTextColor(paperColor);
+      v.setCompoundDrawableTintList(ColorStateList.valueOf(paperColor));
     }
     return v;
   }
@@ -221,8 +264,8 @@ abstract class Paper extends Activity {
     EditText e = new EditText(this);
     e.setTypeface(font(false));
     e.setHint(hint);
-    e.setTextColor(INK);
-    e.setHintTextColor(GREY);
+    e.setTextColor(inkColor);
+    e.setHintTextColor(secondaryColor);
     e.setSingleLine();
     e.setTextSize(18);
     e.setMinHeight(dp(52));

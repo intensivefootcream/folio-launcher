@@ -303,7 +303,7 @@ final class Planner {
             }));
     TextView filter = h.button("Filters", settings, null, () -> filters(new Agenda()));
     h.grow(filters, filter);
-    h.rule(body, Paper.RULE);
+    h.rule(body, h.ruleColor);
     h.option(
         "Add task  ·  " + d.format(DateTimeFormatter.ofPattern("d MMM")), () -> task("", "", d));
     if (!Agenda.enabled(h)) {
@@ -370,7 +370,7 @@ final class Planner {
             row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             row.setMaxLines(3);
             body.addView(row);
-            h.rule(body, Paper.RULE);
+            h.rule(body, h.ruleColor);
           }
       if (h.prefs.getBoolean("planTasks", true))
         for (Item i : items)
@@ -461,7 +461,7 @@ final class Planner {
         row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         h.pad(row, 4, 14);
         body.addView(row);
-        h.rule(body, Paper.RULE);
+        h.rule(body, h.ruleColor);
       }
     if (count == 0) h.hint(body, "No saved email in this view.");
   }

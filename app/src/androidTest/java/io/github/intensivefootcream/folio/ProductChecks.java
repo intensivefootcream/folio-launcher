@@ -69,6 +69,24 @@ final class ProductChecks {
 
   static void run(Context c) throws Exception {
     LocalDate day = LocalDate.of(2026, 12, 15);
+    check(Focus.remaining(5100, -1, 100) == 5000, "running timer");
+    check(Focus.remaining(5100, -1, 5300) == 0, "elapsed timer");
+    check(Focus.remaining(5100, 2300, 8500) == 2300, "paused timer");
+    Bitmap sample = Bitmap.createBitmap(1200, 1600, Bitmap.Config.ARGB_8888);
+    Canvas samplePage = new Canvas(sample);
+    for (boolean dark : new boolean[] {false, true}) {
+      int paper = dark ? Color.BLACK : Color.WHITE;
+      for (int template = 0; template < InkPage.TEMPLATES.length; template++) {
+        sample.eraseColor(paper);
+        InkPage.guide(samplePage, template, dark);
+        check(sample.getPixel(1, 1) == paper, "paper colour");
+        if (template == 0) check(sample.getPixel(100, 100) != paper, "ruled lines");
+        if (template == 1) check(sample.getPixel(48, 64) != paper, "dot grid");
+        if (template == 2) check(sample.getPixel(100, 100) == paper, "blank paper");
+        if (template >= 3) check(sample.getPixel(100, 146) != paper, "journal guides");
+      }
+    }
+    sample.recycle();
     check(Agenda.monday(day).equals(day.minusDays(1)), "week start");
     check(
         Agenda.local(Instant.parse("2026-12-15T00:00:00Z").toEpochMilli(), true).equals(day),

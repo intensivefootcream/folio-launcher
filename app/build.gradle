@@ -34,3 +34,13 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
+
+// Never produce an unsigned or debug-signed release by accident.
+tasks.register('requireReleaseKey') {
+    doLast {
+        if (!keyPath || !file(keyPath).isFile() || !System.getenv('FOLIO_PASSWORD')) {
+            throw new GradleException('Release signing requires FOLIO_STORE and FOLIO_PASSWORD.')
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'requireReleaseKey' }

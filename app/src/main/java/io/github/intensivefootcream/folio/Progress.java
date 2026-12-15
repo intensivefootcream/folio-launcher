@@ -178,7 +178,7 @@ final class Progress {
           line.length(),
           Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
       line.setSpan(
-          new android.text.style.ForegroundColorSpan(Paper.GREY),
+          new android.text.style.ForegroundColorSpan(h.secondaryColor),
           value.length(),
           line.length(),
           Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -191,14 +191,14 @@ final class Progress {
       cell.addView(label);
       h.gap(cell, 10);
       LinearLayout bar = h.row();
-      bar.setBackgroundColor(0xffdedede);
+      bar.setBackgroundColor(h.dark ? 0xff393939 : 0xffdedede);
       bar.setWeightSum(1);
       View fill = new View(h);
       fill.setBackgroundColor(h.accent());
       bar.addView(fill, new LinearLayout.LayoutParams(0, h.dp(4), Math.min(1f, amount / target)));
       cell.addView(bar);
       h.gap(cell, 6);
-      h.click(cell, () -> settings(h), Paper.WHITE, false);
+      h.click(cell, () -> settings(h), h.paperColor, false);
       cell.setContentDescription(
           LABEL[k]
               + ", "
@@ -292,7 +292,7 @@ final class Progress {
                                       h.say(
                                           last == null
                                               ? "No readable position yet. The firmware may"
-                                                    + " restrict access."
+                                                  + " restrict access."
                                               : "NeoReader position available.");
                                   });
                             });

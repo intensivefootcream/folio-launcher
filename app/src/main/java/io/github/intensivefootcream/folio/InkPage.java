@@ -34,12 +34,20 @@ final class InkPage extends View {
   private final Runnable changed;
   private int active = -1;
   private float scale, ox, oy;
+  static final String[] TEMPLATES = {"Ruled", "Dot grid", "Blank", "Daily reflection", "Gratitude"};
+  private int template;
+
+  void template(int index) {
+    template = index;
+    invalidate();
+  }
+
   boolean eraser, stylus;
 
   InkPage(Context c, Runnable changed) {
     super(c);
     this.changed = changed;
-    setBackgroundColor(0xffeeeeee);
+    setBackgroundColor(((Paper) c).dark ? Color.BLACK : 0xffeeeeee);
     setContentDescription("Handwriting page");
     p.setStrokeCap(Paint.Cap.ROUND);
     p.setStrokeJoin(Paint.Join.ROUND);
@@ -77,21 +85,54 @@ final class InkPage extends View {
     c.save();
     c.translate(ox, oy);
     c.scale(scale, scale);
-    sheet(c);
+    sheet(c, ((Paper) getContext()).dark);
     c.restore();
   }
 
-  private void sheet(Canvas c) {
+  private void sheet(Canvas c, boolean dark) {
     c.clipRect(0, 0, W, H);
-    c.drawColor(Color.WHITE);
-    p.setColor(0xffcccccc);
-    p.setStrokeWidth(1.5f);
-    for (int y = 100; y < H; y += 64) c.drawLine(36, y, W - 36, y, p);
+    c.drawColor(dark ? Color.BLACK : Color.WHITE);
+    guide(c, template, dark);
     p.setStyle(Paint.Style.STROKE);
     for (Stroke s : lines) {
-      p.setColor(s.white ? Color.WHITE : Color.BLACK);
+      p.setColor(s.white != dark ? Color.WHITE : Color.BLACK);
       p.setStrokeWidth(s.white ? 40 : 4);
       c.drawPath(s.path, p);
+    }
+  }
+
+  static void guide(Canvas c, int index, boolean dark) {
+    if (index == 2) return;
+    Paint lines = new Paint(Paint.ANTI_ALIAS_FLAG);
+    lines.setColor(dark ? 0xff606060 : 0xffc7c7c7);
+    lines.setStrokeWidth(1.7f);
+    if (index == 1) {
+      for (int y = 64; y < H; y += 48)
+        for (int x = 48; x < W; x += 48) c.drawCircle(x, y, 3.2f, lines);
+      return;
+    }
+    if (index == 0) {
+      for (int y = 100; y < H; y += 64) c.drawLine(36, y, W - 36, y, lines);
+      return;
+    }
+    Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    text.setTypeface(Typeface.SERIF);
+    text.setTextSize(37);
+    text.setColor(dark ? Color.WHITE : Color.BLACK);
+    String[] prompts =
+        index == 3
+            ? new String[] {
+              "What mattered today?", "What did I learn?", "What can wait until tomorrow?"
+            }
+            : new String[] {
+              "One small thing I enjoyed",
+              "Someone I appreciated",
+              "A kindness I can offer tomorrow"
+            };
+    for (int i = 0; i < 3; i++) {
+      int top = 82 + i * 512;
+      c.drawText(prompts[i], 42, top, text);
+      for (int k = 1; k <= 6; k++) c.drawLine(36, top + 64 * k, W - 36, top + 64 * k, lines);
     }
   }
 
@@ -161,7 +202,7 @@ final class InkPage extends View {
   void export(OutputStream out) throws IOException {
     Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
     try {
-      sheet(new Canvas(b));
+      sheet(new Canvas(b), false);
       if (!b.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IOException();
     } finally {
       b.recycle();

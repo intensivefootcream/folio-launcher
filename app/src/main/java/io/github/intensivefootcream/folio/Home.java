@@ -42,6 +42,7 @@ public class Home extends Paper {
   final Planner planner = new Planner(this);
   final Appearance look = new Appearance(this);
   private int tab, page;
+  private final Focus session = new Focus(this);
   private Widgets widgets;
   private Summary coach;
   private TextView message;
@@ -98,6 +99,7 @@ public class Home extends Paper {
 
   @Override
   protected void onStop() {
+    session.stopUpdates();
     widgets.stop();
     unregisterReceiver(dateChange);
     super.onStop();
@@ -139,6 +141,7 @@ public class Home extends Paper {
   }
 
   void draw() {
+    session.stopUpdates();
     if (tab >= TABS.length) tab = 0;
     message = null;
     items = Item.all(prefs);
@@ -150,7 +153,7 @@ public class Home extends Paper {
     if (wide) {
       LinearLayout rail = col();
       shell.addView(rail, dp(width() > 850 ? 185 : 155), MATCH_PARENT);
-      rule(shell, 0xffaaaaaa);
+      rule(shell, ruleColor);
       LinearLayout nav = col();
       ScrollView sc = new ScrollView(this);
       sc.addView(nav);
@@ -184,7 +187,7 @@ public class Home extends Paper {
                       "Go to",
                       new String[] {"Calendar", "Email", "All apps", "Settings"},
                       k -> navigate(new int[] {8, 9, 4, 5}[k]))));
-      rule(area, RULE);
+      rule(area, ruleColor);
     }
     ScrollView scroll = new ScrollView(this);
     scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -211,12 +214,21 @@ public class Home extends Paper {
                 ? icon(export, "Open native app", () -> route(shortcut))
                 : button("Open app", export, null, () -> route(shortcut)));
     }
-    if (tab == 1) top.addView(action("New note", add, this::noteMenu, false));
+    if (tab == 1) {
+      top.addView(
+          compact
+              ? icon(agenda, "Today’s journal", this::journal)
+              : button("Journal", agenda, "Today’s journal", this::journal));
+      top.addView(
+          compact
+              ? icon(add, "New note", this::noteMenu)
+              : action("New note", add, this::noteMenu, false));
+    }
     if (tab == 2) top.addView(action("Add file", add, this::pick, false));
     if (tab == 3) top.addView(action("Add task", add, () -> task(null), false));
     if (choosing != null) top.addView(button("Cancel", 0, null, () -> go(5)));
     gap(body, 20);
-    rule(body, INK);
+    rule(body, inkColor);
     if (tab == 8 || tab == 9) {
       planner.show(body, items, tab == 8);
       return;
@@ -278,8 +290,8 @@ public class Home extends Paper {
 
   private void select(TextView v, int n) {
     click(v, () -> navigate(n), accent(), false);
-    v.setTextColor(WHITE);
-    v.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(WHITE));
+    v.setTextColor(paperColor);
+    v.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(paperColor));
   }
 
   private void name() {
@@ -353,6 +365,7 @@ public class Home extends Paper {
   }
 
   private void desk() {
+    if (session.render(body)) return;
     planner.bind(items);
     LinearLayout hero = row(), date = col();
     body.addView(hero);
@@ -382,8 +395,10 @@ public class Home extends Paper {
     if (prefs.getBoolean("pip", true)) {
       ImageView cat = new ImageView(this);
       cat.setImageResource(pip);
-      cat.setColorFilter(
-          new android.graphics.LightingColorFilter(0x00ffffff, accent() & 0x00ffffff));
+      if (dark) cat.setColorFilter(documentFilter());
+      else
+        cat.setColorFilter(
+            new android.graphics.LightingColorFilter(0x00ffffff, accent() & 0x00ffffff));
       cat.setContentDescription("Pip the reading cat");
       note.addView(cat, dp(49), dp(48));
       gap(note, 13);
@@ -400,7 +415,8 @@ public class Home extends Paper {
         });
     if (Provider.get(prefs).configured())
       note.addView(icon(redo, "Refresh message", () -> coach.refresh(false)));
-    rule(body, INK);
+    rule(body, inkColor);
+    session.intentionRow(body);
     Progress.render(this, body);
     gap(body, 14);
     LinearLayout quick = row();
@@ -409,6 +425,7 @@ public class Home extends Paper {
     quick(quick, "Open file", folder, this::pick, false);
     quick(quick, "Add task", add, () -> task(null), false);
     gap(body, 13);
+    Item resumed = resumeReading();
     widgets.render(body);
     if (prefs.getBoolean("showAgenda", true)
         && Agenda.enabled(this)
@@ -432,7 +449,7 @@ public class Home extends Paper {
               row.setGravity(START | CENTER_VERTICAL);
               row.setMaxLines(2);
               schedule.addView(row);
-              rule(schedule, RULE);
+              rule(schedule, ruleColor);
             }
             if (n == 0)
               hint(schedule, data.unavailable ? "Calendar unavailable." : "No more events today.");
@@ -441,10 +458,14 @@ public class Home extends Paper {
     }
     section("Tasks", "View all", () -> go(3));
     List<Item> open = new ArrayList<>();
-    for (Item item : items) if (item.kind.equals("Task") && !item.done) open.add(item);
+    String todayKey = LocalDate.now().toString();
+    for (Item item : items)
+      if (item.kind.equals("Task")
+          && !item.done
+          && (item.due.isEmpty() || item.due.compareTo(todayKey) <= 0)) open.add(item);
     open.sort(Planner.ORDER);
     for (int k = 0; k < Math.min(3, open.size()); k++) entry(body, open.get(k));
-    if (open.isEmpty()) hint(body, "A clear list. What would you like to make time for?");
+    if (open.isEmpty()) hint(body, "Nothing due today.");
     if (prefs.getBoolean("showMail", false)) {
       gap(body, 10);
       section("Saved email", "Email", () -> go(9));
@@ -456,7 +477,7 @@ public class Home extends Paper {
           row.setGravity(START | CENTER_VERTICAL);
           row.setMaxLines(2);
           body.addView(row);
-          rule(body, RULE);
+          rule(body, ruleColor);
         }
       if (count == 0) hint(body, "Save an email in Folio, or add your mail app’s widget.");
     }
@@ -474,9 +495,41 @@ public class Home extends Paper {
     section("Recent", "See all", () -> go(6));
     count = 0;
     for (Item i : items)
-      if ((i.note() || i.kind.equals("File")) && !i.pinned && count++ < 4) entry(body, i);
+      if ((i.note() || i.kind.equals("File")) && !i.pinned && i != resumed && count++ < 4)
+        entry(body, i);
     if (count == 0) hint(body, "Recent Folio notes and documents appear here.");
     coach.auto();
+  }
+
+  private Item resumeReading() {
+    if (!prefs.getBoolean("resumeBook", true)) return null;
+    for (Item item : items)
+      if (item.kind.equals("File")
+          && (prefs.contains("page:" + item.key)
+              || item.name.toLowerCase(Locale.ROOT).endsWith(".epub"))) {
+        int page = prefs.getInt("page:" + item.key, -1) + 1;
+        LinearLayout row = row();
+        body.addView(row);
+        LinearLayout label = col();
+        grow(row, label);
+        label.addView(cap("CONTINUE READING"));
+        TextView name = title(item.name, 19);
+        name.setMaxLines(1);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        label.addView(name);
+        pad(label, 0, 9);
+        click(label, () -> open(item), paperColor, false);
+        row.addView(
+            button(
+                page == 0 ? "Open" : "p. " + page,
+                right,
+                "Continue " + item.name + (page == 0 ? "" : ", page " + page),
+                () -> open(item)));
+        row.addView(icon(focus, "Focus on " + item.name, () -> session.start(item)));
+        rule(body, ruleColor);
+        return item;
+      }
+    return null;
   }
 
   private void quick(LinearLayout l, String text, int id, Runnable fn, boolean black) {
@@ -508,12 +561,12 @@ public class Home extends Paper {
     TextView v = button(link, 0, null, fn);
     v.setTextSize(15);
     line.addView(v);
-    rule(body, INK);
+    rule(body, inkColor);
   }
 
   void hint(LinearLayout l, String t) {
     TextView v = label(t, 16);
-    v.setTextColor(GREY);
+    v.setTextColor(secondaryColor);
     pad(v, 0, 14);
     l.addView(v);
   }
@@ -628,7 +681,7 @@ public class Home extends Paper {
     pad(v, 3, 5);
     if (task && i.done) {
       v.setPaintFlags(v.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-      v.setTextColor(GREY);
+      v.setTextColor(secondaryColor);
     }
     grow(line, v);
     if (task && !i.due.isEmpty() && tab != 8) {
@@ -639,7 +692,7 @@ public class Home extends Paper {
     if (!task && choosing == null) {
       if ((tab == 0 || tab == 7) && !compact) {
         TextView tag = cap(i.kind.toUpperCase(Locale.ROOT));
-        tag.setTextColor(GREY);
+        tag.setTextColor(secondaryColor);
         line.addView(tag);
       } else if (tab != 0 && tab != 7)
         line.addView(
@@ -650,7 +703,7 @@ public class Home extends Paper {
     }
     if (choosing == null && (!app || tab == 0 || tab == 7))
       line.addView(icon(more, "Options for " + i.name, () -> menu(i)));
-    rule(parent, RULE);
+    rule(parent, ruleColor);
   }
 
   void menu(Item i) {
@@ -663,7 +716,8 @@ public class Home extends Paper {
             "Clear date",
             "Create calendar event",
             "Delete task",
-            "Suggest steps with AI"
+            "Suggest steps with AI",
+            "Start focus"
           },
           n -> {
             if (n == 0) task(i);
@@ -677,6 +731,7 @@ public class Home extends Paper {
               planner.insert(i.name, i.due.isEmpty() ? LocalDate.now() : LocalDate.parse(i.due));
             if (n == 4) remove(i);
             if (n == 5) coach.steps(i);
+            if (n == 6) session.start(i);
           });
       return;
     }
@@ -703,7 +758,8 @@ public class Home extends Paper {
           "Rename",
           "Choose cover image…",
           covers.manual(i) ? "Restore automatic cover" : "Cover image guide",
-          i.note() ? "Delete note" : "Forget shortcut"
+          i.note() ? "Delete note" : "Forget shortcut",
+          "Start focus"
         },
         n -> {
           if (n == 0) togglePin(i);
@@ -733,6 +789,7 @@ public class Home extends Paper {
                   .show();
           }
           if (n == 4) remove(i);
+          if (n == 5) session.start(i);
         });
   }
 
@@ -768,6 +825,7 @@ public class Home extends Paper {
                 }
               prefs
                   .edit()
+                  .remove("template:" + i.key)
                   .remove("high:" + i.key)
                   .remove("high:" + i.key + ":day")
                   .remove("ink:" + i.key)
@@ -909,8 +967,38 @@ public class Home extends Paper {
   private void noteMenu() {
     choose(
         "New note",
-        new String[] {"Handwritten page", "Text note"},
-        n -> create(n == 0 ? "Ink" : "Text"));
+        new String[] {"Handwritten page", "Text note", "Today’s journal"},
+        n -> {
+          if (n == 2) journal();
+          else create(n == 0 ? "Ink" : "Text");
+        });
+  }
+
+  private void journal() {
+    LocalDate now = LocalDate.now();
+    String key = prefs.getString("currentJournal", "");
+    Item page = Item.read(prefs, key);
+    if (page != null
+        && "Ink".equals(page.kind)
+        && now.toString().equals(prefs.getString("journalDate", ""))) {
+      open(page);
+      return;
+    }
+    choose(
+        "Today’s journal",
+        InkPage.TEMPLATES,
+        index -> {
+          Item item =
+              new Item("Ink", "Journal · " + now.format(DateTimeFormatter.ofPattern("d MMM yyyy")));
+          item.save(prefs);
+          prefs
+              .edit()
+              .putString("currentJournal", item.key)
+              .putString("journalDate", now.toString())
+              .putInt("template:" + item.key, index)
+              .apply();
+          open(item);
+        });
   }
 
   private void create(String kind) {
@@ -1067,12 +1155,20 @@ public class Home extends Paper {
           boolean[] picks = {
             prefs.getBoolean("showAgenda", true),
             prefs.getBoolean("showMail", false),
-            prefs.getBoolean("pip", true)
+            prefs.getBoolean("pip", true),
+            prefs.getBoolean("intentions", true),
+            prefs.getBoolean("resumeBook", true)
           };
           new AlertDialog.Builder(this)
               .setTitle("Show on Today")
               .setMultiChoiceItems(
-                  new String[] {"Calendar events", "Saved email subjects", "Pip the reading cat"},
+                  new String[] {
+                    "Calendar events",
+                    "Saved email subjects",
+                    "Pip the reading cat",
+                    "Intention and focus",
+                    "Continue reading"
+                  },
                   picks,
                   (d, n, c) -> picks[n] = c)
               .setNegativeButton("Cancel", null)
@@ -1084,6 +1180,8 @@ public class Home extends Paper {
                         .putBoolean("showAgenda", picks[0])
                         .putBoolean("showMail", picks[1])
                         .putBoolean("pip", picks[2])
+                        .putBoolean("intentions", picks[3])
+                        .putBoolean("resumeBook", picks[4])
                         .apply();
                     draw();
                   })
@@ -1209,6 +1307,6 @@ public class Home extends Paper {
     v.setMinHeight(dp(60));
     v.setTextSize(18);
     body.addView(v);
-    rule(body, RULE);
+    rule(body, ruleColor);
   }
 }

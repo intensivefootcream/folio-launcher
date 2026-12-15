@@ -46,7 +46,7 @@ public class Editor extends Paper {
     name.setTypeface(font(true));
     grow(bar, name);
     bar.addView(icon(export, "Export a copy", this::exportNote));
-    rule(root, INK);
+    rule(root, inkColor);
     boolean handwritten = item.kind.equals("Ink");
     try {
       if (handwritten) {
@@ -57,6 +57,7 @@ public class Editor extends Paper {
                   inkTouched = true;
                   changed();
                 });
+        ink.template(prefs.getInt("template:" + item.key, 0));
         if (file.getBaseFile().exists())
           try (DataInputStream d = new DataInputStream(new BufferedInputStream(file.openRead()))) {
             ink.load(d);
@@ -71,7 +72,7 @@ public class Editor extends Paper {
               mode.setText(ink.eraser ? "Eraser" : "Pen");
               mode.setCompoundDrawablesWithIntrinsicBounds(ink.eraser ? erase : pen, 0, 0, 0);
             },
-            WHITE,
+            paperColor,
             false);
         tools.addView(mode);
         tools.addView(icon(undo, "Undo", () -> ink.undo()));
@@ -91,17 +92,30 @@ public class Editor extends Paper {
                       ? "Finger drawing off. Use a stylus."
                       : "Fingers and stylus can draw.");
             },
-            WHITE,
+            paperColor,
             false);
         tools.addView(stylus);
-        rule(root, RULE);
+        tools.addView(
+            icon(
+                agenda,
+                "Page template",
+                () ->
+                    choose(
+                        "Page template",
+                        InkPage.TEMPLATES,
+                        idx -> {
+                          ink.template(idx);
+                          prefs.edit().putInt("template:" + item.key, idx).apply();
+                        })));
+        rule(root, ruleColor);
         grow(root, ink);
         ink.setFocusableInTouchMode(true);
         ink.requestFocus();
       } else {
         text = new EditText(this);
         text.setTypeface(font(false));
-        text.setTextColor(INK);
+        text.setTextColor(inkColor);
+        text.setHintTextColor(secondaryColor);
         text.setTextSize(20);
         text.setGravity(TOP | START);
         text.setBackground(null);

@@ -206,7 +206,7 @@ final class Widgets {
       body.addView(top);
       h.grow(top, h.cap(label.toUpperCase(Locale.ROOT)));
       top.addView(h.icon(R.drawable.more, "Options for " + label, () -> options(id, label)));
-      h.rule(body, Paper.RULE);
+      h.rule(body, h.ruleColor);
       if (provider == null) continue;
       try {
         AppWidgetHostView v = host.createView(h, id, provider);

@@ -31,7 +31,7 @@ final class Landscape extends View {
     "No illustration",
     "My image"
   };
-  private final int style, accent;
+  private final int style, accent, background, ink;
   private final Bitmap custom;
   private final RectF target = new RectF();
   private final ColorMatrixColorFilter gray;
@@ -40,6 +40,8 @@ final class Landscape extends View {
     super(context);
     this.style = style;
     this.accent = context.accent();
+    background = context.paperColor;
+    ink = context.inkColor;
     this.custom = custom;
     ColorMatrix matrix = new ColorMatrix();
     matrix.setSaturation(0);
@@ -60,7 +62,7 @@ final class Landscape extends View {
       float w = custom.getWidth() * ratio, h = custom.getHeight() * ratio;
       target.set((260 - w) / 2, (108 - h) / 2, (260 + w) / 2, (108 + h) / 2);
       p.setFilterBitmap(true);
-      if (accent == Paper.INK) p.setColorFilter(gray);
+      if (accent == ink) p.setColorFilter(gray);
       c.drawBitmap(custom, null, target, p);
       return;
     }
@@ -69,8 +71,8 @@ final class Landscape extends View {
       scene(c);
       return;
     }
-    if (accent != Paper.INK) {
-      p.setColor(0xffcc592b);
+    if (accent != ink) {
+      p.setColor(background == Color.BLACK ? 0xffffaa71 : 0xffcc592b);
       p.setStyle(Paint.Style.FILL);
       c.drawCircle(181, 32, 19, p);
       p.setStyle(Paint.Style.STROKE);
@@ -122,7 +124,7 @@ final class Landscape extends View {
   }
 
   private Paint paper() {
-    p.setColor(Color.WHITE);
+    p.setColor(background);
     return p;
   }
 
@@ -172,7 +174,7 @@ final class Landscape extends View {
 
   private void sun(Canvas c, int x, int y, int r) {
     p.setStyle(Paint.Style.FILL);
-    p.setColor(accent == Paper.INK ? Color.WHITE : 0xffcb5423);
+    p.setColor(accent == ink ? background : 0xffcb5423);
     c.drawCircle(x, y, r, p);
     p.setColor(accent);
     p.setStyle(Paint.Style.STROKE);
