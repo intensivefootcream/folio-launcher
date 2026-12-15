@@ -50,7 +50,7 @@ final class Appearance {
 
   void settings() {
     setting("Colour", "palette", PALETTES);
-    setting("Typeface", "face", FONTS);
+    h.option("Typeface  ·  " + FONTS[h.prefs.getInt("face", 7)], this::fonts);
     h.option("Illustration  ·  " + ART[style()], this::gallery);
   }
 
@@ -58,6 +58,41 @@ final class Appearance {
     h.option(
         label + "  ·  " + options[h.prefs.getInt(key, 0)],
         () -> h.choose(label, options, n -> set(key, n)));
+  }
+
+  private void fonts() {
+    ScrollView sc = new ScrollView(h);
+    LinearLayout list = h.col();
+    sc.addView(list);
+    AlertDialog dialog =
+        new AlertDialog.Builder(h)
+            .setTitle("Typeface")
+            .setView(sc)
+            .setNegativeButton("Cancel", null)
+            .create();
+    int current = h.prefs.getInt("face", 7);
+    for (int index : new int[] {7, 5, 6, 0, 1, 2, 3, 4}) {
+      LinearLayout example = h.col();
+      h.pad(example, 24, 12);
+      TextView title = h.title((index == current ? "✓  " : "") + FONTS[index], 21);
+      title.setTypeface(h.fontFor(index, true));
+      TextView body = h.label("One more page before bed.", 16);
+      body.setTypeface(h.fontFor(index, false));
+      example.addView(title);
+      h.gap(example, 4);
+      example.addView(body);
+      list.addView(example);
+      h.rule(list, RULE);
+      h.click(
+          example,
+          () -> {
+            dialog.dismiss();
+            set("face", index);
+          },
+          WHITE,
+          false);
+    }
+    dialog.show();
   }
 
   private void gallery() {

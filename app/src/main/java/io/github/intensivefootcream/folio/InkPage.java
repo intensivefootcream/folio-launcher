@@ -45,6 +45,10 @@ final class InkPage extends View {
     p.setStrokeJoin(Paint.Join.ROUND);
   }
 
+  boolean hasInk() {
+    return lines.stream().anyMatch(s -> !s.white && !s.points.isEmpty());
+  }
+
   void undo() {
     if (!lines.isEmpty() && active == -1) {
       undone.add(lines.remove(lines.size() - 1));

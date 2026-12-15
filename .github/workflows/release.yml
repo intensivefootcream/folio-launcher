@@ -35,7 +35,7 @@ jobs:
           grep -F "package: name='io.github.intensivefootcream.folio'" badging.txt
           grep -F "versionName='${tag#v}'" badging.txt
           grep '^uses-permission' badging.txt | cut -d"'" -f2 | sort > /tmp/actual-permissions
-          printf '%s\n' android.permission.INTERNET android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions
+          printf '%s\n' android.permission.BIND_APPWIDGET android.permission.INTERNET android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions
           jq -er .notes release.json > notes.md
           printf '\n\nSHA-256 `%s`\n' "$digest" >> notes.md
           gh release create "$tag" Folio.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Folio $tag" --notes-file notes.md

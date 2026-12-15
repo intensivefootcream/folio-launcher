@@ -46,8 +46,16 @@ final class Agenda {
     return d.with(DayOfWeek.MONDAY);
   }
 
+  // null includes future calendars too. An empty set deliberately hides every calendar.
+  static Set<String> selection(SharedPreferences prefs) {
+    if (prefs.contains("calendarIds"))
+      return new HashSet<>(prefs.getStringSet("calendarIds", Collections.emptySet()));
+    long previous = prefs.getLong("calendarId", -1);
+    return previous < 0 ? null : Collections.singleton(Long.toString(previous));
+  }
+
   static void load(Paper p, LocalDate from, LocalDate until, Consumer<Agenda> done) {
-    long selected = p.prefs.getLong("calendarId", -1);
+    Set<String> selected = selection(p.prefs);
     new Thread(
             () -> {
               Agenda result = new Agenda();
@@ -63,13 +71,13 @@ final class Agenda {
                     if (!p.isDestroyed()
                         && !p.isFinishing()
                         && enabled(p)
-                        && selected == p.prefs.getLong("calendarId", -1)) done.accept(result);
+                        && Objects.equals(selected, selection(p.prefs))) done.accept(result);
                   });
             })
         .start();
   }
 
-  private void read(ContentResolver cr, LocalDate from, LocalDate until, long selected) {
+  private void read(ContentResolver cr, LocalDate from, LocalDate until, Set<String> selected) {
     try (Cursor c =
         cr.query(
             Calendars.CONTENT_URI,
@@ -100,7 +108,7 @@ final class Agenda {
       while (c.moveToNext()) {
         long calendar = c.getLong(5);
         if (!calendars.containsKey(calendar)
-            || (selected != -1 && calendar != selected)
+            || (selected != null && !selected.contains(Long.toString(calendar)))
             || c.getInt(6) == Events.STATUS_CANCELED) continue;
         Event e = new Event();
         e.id = c.getLong(0);

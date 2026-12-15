@@ -29,7 +29,10 @@ public final class BookRenderer extends Service {
                     Bundle request = msg.getData(), reply = new Bundle();
                     ResultReceiver to = request.getParcelable("reply");
                     try (ParcelFileDescriptor file = request.getParcelable("file")) {
-                      Bitmap image = request.getBoolean("epub") ? epub(file) : pdf(file);
+                      Bitmap image =
+                          request.getBoolean("epub")
+                              ? epub(file)
+                              : pdf(file, request.getInt("page", -1), reply);
                       if (image != null) reply.putParcelable("cover", image);
                     } catch (Exception ignored) {
                       /* Unavailable, encrypted or malformed. Use the title cover. */
@@ -48,9 +51,16 @@ public final class BookRenderer extends Service {
   }
 
   static Bitmap pdf(ParcelFileDescriptor file) throws IOException {
+    return pdf(file, -1, new Bundle());
+  }
+
+  static Bitmap pdf(ParcelFileDescriptor file, int index, Bundle reply) throws IOException {
     try (PdfRenderer doc = new PdfRenderer(file);
-        PdfRenderer.Page page = doc.openPage(0)) {
-      float ratio = Math.min(300f / page.getWidth(), 400f / page.getHeight());
+        PdfRenderer.Page page =
+            doc.openPage(Math.min(doc.getPageCount() - 1, Math.max(index, 0)))) {
+      reply.putInt("count", doc.getPageCount());
+      reply.putInt("page", page.getIndex());
+      float ratio = Math.min(300f / page.getWidth(), 400f / page.getHeight()) * (index < 0 ? 1 : 4);
       Bitmap result =
           Bitmap.createBitmap(
               Math.max(1, Math.round(ratio * page.getWidth())),

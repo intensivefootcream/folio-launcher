@@ -217,6 +217,12 @@ final class Covers {
   static void request(
       IBinder binder, ParcelFileDescriptor file, boolean epub, ResultReceiver receiver)
       throws RemoteException {
+    request(binder, file, epub, receiver, -1);
+  }
+
+  static void request(
+      IBinder binder, ParcelFileDescriptor file, boolean epub, ResultReceiver receiver, int page)
+      throws RemoteException {
     Parcel parcel = Parcel.obtain();
     try {
       receiver.writeToParcel(parcel, 0);
@@ -225,6 +231,7 @@ final class Covers {
       Bundle data = new Bundle();
       data.putParcelable("file", file);
       data.putBoolean("epub", epub);
+      data.putInt("page", page);
       data.putParcelable("reply", callback);
       Message msg = Message.obtain();
       msg.setData(data);
@@ -234,10 +241,24 @@ final class Covers {
     }
   }
 
-  private void book(Item item, TextView title, ImageView image) {
+  static void preview(Paper context, Item item, TextView title, ImageView image) {
+    File f = context.getFileStreamPath("cover-" + item.key + ".png");
+    if (f.exists()) {
+      Bitmap cover = BitmapFactory.decodeFile(f.getPath());
+      if (cover != null) {
+        title.setVisibility(View.GONE);
+        image.setImageBitmap(cover);
+        return;
+      }
+    }
+    book(item, title, image);
+  }
+
+  private static void book(Item item, TextView title, ImageView image) {
     Uri uri = Uri.parse(item.target);
     if (!"content".equals(uri.getScheme())) return;
-    Context app = h.getApplicationContext();
+    Context app = image.getContext().getApplicationContext();
+    Handler main = new Handler(Looper.getMainLooper());
     class Job extends ResultReceiver implements ServiceConnection {
       boolean complete;
 

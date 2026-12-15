@@ -1,7 +1,10 @@
 <manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:ignore="ProtectedPermissions"/>
+    <uses-feature android:name="android.software.app_widgets" android:required="false"/>
     <queries>
+        <intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent>
         <package android:name="com.onyx" />
         <package android:name="com.onyx.android.note" />
         <package android:name="com.onyx.kreader" />
@@ -37,7 +40,7 @@
         <activity android:name=".Editor" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
         <service android:name=".BookRenderer" android:isolatedProcess="true" android:exported="false"/>
-        <activity android:name=".Summary" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".PageReader" android:exported="false"/>
         <activity android:name=".ShareMail" android:exported="true" android:label="Save to Folio"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -17,7 +17,7 @@ final class ProductChecks {
     if (!ok) throw new AssertionError(name);
   }
 
-  private static void service(Context c, File tmp, boolean epub) throws Exception {
+  private static void service(Context c, File tmp, boolean epub, int page) throws Exception {
     java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
     class Job extends ResultReceiver implements ServiceConnection {
       volatile boolean valid;
@@ -29,7 +29,11 @@ final class ProductChecks {
       @Override
       protected void onReceiveResult(int code, Bundle bundle) {
         Bitmap thumb = bundle.getParcelable("cover");
-        valid = thumb != null && thumb.getWidth() == 300 && thumb.getPixel(110, 110) == Color.RED;
+        valid =
+            thumb != null
+                && thumb.getWidth() == (page < 0 ? 300 : 1200)
+                && thumb.getPixel(110, 110) == (page < 0 ? Color.RED : Color.BLUE)
+                && (page < 0 || (bundle.getInt("count") == 2 && bundle.getInt("page") == 1));
         latch.countDown();
       }
 
@@ -42,7 +46,7 @@ final class ProductChecks {
       public void onServiceConnected(ComponentName name, IBinder binder) {
         try (ParcelFileDescriptor file =
             ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY)) {
-          Covers.request(binder, file, epub, this);
+          Covers.request(binder, file, epub, this, page);
         } catch (Exception e) {
           latch.countDown();
         }
@@ -101,6 +105,31 @@ final class ProductChecks {
     task.save(test);
     Item copy = Item.read(test, task.key);
     check(copy.due.equals(task.due) && copy.source.equals(mail.key), "link persistence");
+    check(Agenda.selection(test) == null, "all calendar default");
+    test.edit().putLong("calendarId", 3L).apply();
+    check(Agenda.selection(test).contains("3"), "previous calendar");
+    Set<String> sources = new HashSet<>(Arrays.asList("1", "4"));
+    test.edit().putStringSet("calendarIds", sources).apply();
+    check(Agenda.selection(test).equals(sources), "multi calendar");
+    test.edit().putStringSet("calendarIds", Collections.emptySet()).apply();
+    check(Agenda.selection(test).isEmpty(), "empty calendar selection");
+    check(Progress.count("Read twice. Skriv én sætning. It's a start!") == 8, "word count");
+    Progress.words(test, "note", day, 40, 47);
+    Progress.words(test, "note", day, 47, 45);
+    Progress.words(test, "note", day, 45, 47);
+    Progress.ink(test, "drawing", day);
+    Progress.ink(test, "drawing", day);
+    check(Progress.page(test, "book", 2, day), "first read");
+    check(!Progress.page(test, "book", 2, day), "duplicate page");
+    Progress.add(test, day.minusDays(1), 0, 8);
+    Progress.add(test, day.minusDays(2), 0, 4);
+    check(Arrays.equals(Progress.totals(test, day, false), new int[] {1, 7, 1}), "day stats");
+    check(Arrays.equals(Progress.totals(test, day, true), new int[] {9, 7, 1}), "week stats");
+    check(Summary.clean("# Good   job!").equals("Good job!"), "short home line");
+    check(
+        c.getResources().getFont(R.font.literata) != null
+            && c.getResources().getFont(R.font.atkinson) != null,
+        "bundled fonts");
     test.edit().clear().apply();
     check(
         !Provider.valid("http://example.org/api")
@@ -134,11 +163,15 @@ final class ProductChecks {
             doc.startPage(new PdfDocument.PageInfo.Builder(360, 480, 1).create());
         page.getCanvas().drawColor(Color.RED);
         doc.finishPage(page);
+        page = doc.startPage(new PdfDocument.PageInfo.Builder(360, 480, 2).create());
+        page.getCanvas().drawColor(Color.BLUE);
+        doc.finishPage(page);
         doc.writeTo(stream);
       } finally {
         doc.close();
       }
-      service(c, tmp, false);
+      service(c, tmp, false, -1);
+      service(c, tmp, false, 1);
       Bitmap pdf =
           BookRenderer.pdf(ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY));
       check(
@@ -159,7 +192,7 @@ final class ProductChecks {
           zip.write(xml.getBytes(StandardCharsets.UTF_8));
           zip.closeEntry();
         }
-        service(c, tmp, true);
+        service(c, tmp, true, -1);
         Bitmap epub =
             BookRenderer.epub(ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY));
         check(epub != null && epub.getPixel(10, 10) == Color.RED, "EPUB " + version);

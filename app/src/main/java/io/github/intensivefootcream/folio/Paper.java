@@ -20,14 +20,33 @@ abstract class Paper extends Activity {
     "Monochrome", "Baltic blue", "Pine green", "Terracotta", "Mulberry"
   };
   static final int[] ACCENTS = {INK, 0xff194b82, 0xff125442, 0xff943618, 0xff662c66};
-  static final String[] FONTS = {"Classic", "Sans serif", "Book serif", "Condensed", "Monospace"};
+  static final String[] FONTS = {
+    "Classic",
+    "Sans serif",
+    "Book serif",
+    "Condensed",
+    "Monospace",
+    "Literata",
+    "Atkinson Hyperlegible",
+    "Literata + Atkinson"
+  };
 
   int accent() {
     return ACCENTS[prefs.getInt("palette", 0)];
   }
 
   Typeface font(boolean headline) {
-    switch (prefs.getInt("face", 0)) {
+    return fontFor(prefs.getInt("face", 7), headline);
+  }
+
+  Typeface fontFor(int face, boolean headline) {
+    switch (face) {
+      case 5:
+        return getResources().getFont(R.font.literata);
+      case 6:
+        return getResources().getFont(R.font.atkinson);
+      case 7:
+        return getResources().getFont(headline ? R.font.literata : R.font.atkinson);
       case 1:
         return Typeface.SANS_SERIF;
       case 2:

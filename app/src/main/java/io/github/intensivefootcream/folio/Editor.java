@@ -18,6 +18,8 @@ public class Editor extends Paper {
   private InkPage ink;
   private AtomicFile file;
   private boolean ready;
+  private int previousWords;
+  private boolean inkTouched;
   private final Handler timer = new Handler(Looper.getMainLooper());
   private final Runnable checkpoint = () -> save();
 
@@ -48,7 +50,13 @@ public class Editor extends Paper {
     boolean handwritten = item.kind.equals("Ink");
     try {
       if (handwritten) {
-        ink = new InkPage(this, this::changed);
+        ink =
+            new InkPage(
+                this,
+                () -> {
+                  inkTouched = true;
+                  changed();
+                });
         if (file.getBaseFile().exists())
           try (DataInputStream d = new DataInputStream(new BufferedInputStream(file.openRead()))) {
             ink.load(d);
@@ -111,6 +119,7 @@ public class Editor extends Paper {
       finish();
       return;
     }
+    if (text != null) previousWords = Progress.count(text.getText());
     ready = true;
     android.text.TextWatcher watcher =
         new android.text.TextWatcher() {
@@ -155,6 +164,14 @@ public class Editor extends Paper {
         d.flush();
       }
       file.finishWrite(out);
+      if (ink == null) {
+        int count = Progress.count(text.getText());
+        Progress.words(prefs, item.key, java.time.LocalDate.now(), previousWords, count);
+        previousWords = count;
+      } else if (inkTouched && ink.hasInk()) {
+        Progress.ink(prefs, item.key, java.time.LocalDate.now());
+        inkTouched = false;
+      }
       String value = name.getText().toString().trim();
       if (!value.isEmpty()) item.name = value;
       item.save(prefs);

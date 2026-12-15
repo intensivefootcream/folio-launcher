@@ -18,11 +18,11 @@ import java.util.*;
 final class Planner {
   static final Comparator<Item> ORDER =
       Comparator.comparing((Item i) -> i.done).thenComparing(i -> i.due.isEmpty() ? "~" : i.due);
-  static final String[] KIND = {"Events & tasks", "Events only", "Tasks only"};
+
   static final String[] MAIL_FILTER = {"All saved", "Needs a task", "Open tasks", "Completed"};
   private final Home h;
   private LocalDate focus;
-  private int type, mailFilter;
+  private int mailFilter;
   private boolean week;
   private String search = "";
   private List<Item> items;
@@ -128,12 +128,12 @@ final class Planner {
         });
   }
 
-  private Item linked(String source) {
+  Item linked(String source) {
     for (Item i : items) if (i.kind.equals("Task") && i.source.equals(source)) return i;
     return null;
   }
 
-  private void event(Agenda.Event e) {
+  void event(Agenda.Event e) {
     Item t = linked(e.source());
     h.choose(
         e.title,
@@ -152,9 +152,82 @@ final class Planner {
         });
   }
 
+  void bind(List<Item> list) {
+    items = list;
+  }
+
+  private void filters(Agenda data) {
+    List<String> names =
+        new ArrayList<>(
+            Arrays.asList("Tasks", "Completed tasks", "Events", "All visible calendars"));
+    List<Long> ids = new ArrayList<>(data.calendars.keySet());
+    for (long id : ids) names.add("    " + data.calendars.get(id));
+    Set<String> sources = Agenda.selection(h.prefs);
+    boolean[] checked = new boolean[names.size()];
+    checked[0] = h.prefs.getBoolean("planTasks", true);
+    checked[1] = h.prefs.getBoolean("planDone", true);
+    checked[2] = h.prefs.getBoolean("planEvents", true);
+    checked[3] = sources == null;
+    for (int k = 0; k < ids.size(); k++)
+      checked[4 + k] = sources == null || sources.contains(ids.get(k).toString());
+    AlertDialog dialog =
+        new AlertDialog.Builder(h)
+            .setTitle("Calendar filters")
+            .setMultiChoiceItems(
+                names.toArray(new String[0]),
+                checked,
+                (d, n, on) -> {
+                  ListView list = ((AlertDialog) d).getListView();
+                  checked[n] = on;
+                  if (n == 3)
+                    for (int k = 4; k < checked.length; k++) {
+                      checked[k] = on;
+                      list.setItemChecked(k, on);
+                    }
+                  if (n > 3) {
+                    checked[3] = false;
+                    list.setItemChecked(3, false);
+                  }
+                  if (n >= 3 && on) {
+                    checked[2] = true;
+                    list.setItemChecked(2, true);
+                  }
+                  if (n == 1 && on) {
+                    checked[0] = true;
+                    list.setItemChecked(0, true);
+                  }
+                  if (n == 0 && !on) {
+                    checked[1] = false;
+                    list.setItemChecked(1, false);
+                  }
+                })
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(
+                "Apply",
+                (d, n) -> {
+                  Set<String> picks = new HashSet<>();
+                  for (int k = 4; k < checked.length; k++)
+                    if (checked[k]) picks.add(ids.get(k - 4).toString());
+                  SharedPreferences.Editor edit =
+                      h.prefs
+                          .edit()
+                          .putBoolean("planTasks", checked[0])
+                          .putBoolean("planDone", checked[1])
+                          .putBoolean("planEvents", checked[2]);
+                  if (!ids.isEmpty()) {
+                    edit.remove("calendarId");
+                    if (checked[3]) edit.remove("calendarIds");
+                    else edit.putStringSet("calendarIds", picks);
+                  }
+                  edit.apply();
+                  h.draw();
+                })
+            .show();
+  }
+
   private void toggle() {
     if (Agenda.enabled(h)) {
-      h.prefs.edit().putBoolean("readEvents", false).remove("calendarId").apply();
+      h.prefs.edit().putBoolean("readEvents", false).apply();
       h.draw();
       return;
     }
@@ -228,20 +301,8 @@ final class Planner {
               week = !week;
               h.draw();
             }));
-    h.grow(
-        filters,
-        h.button(
-            KIND[type],
-            0,
-            null,
-            () ->
-                h.choose(
-                    "Show",
-                    KIND,
-                    k -> {
-                      type = k;
-                      h.draw();
-                    })));
+    TextView filter = h.button("Filters", settings, null, () -> filters(new Agenda()));
+    h.grow(filters, filter);
     h.rule(body, Paper.RULE);
     h.option(
         "Add task  ·  " + d.format(DateTimeFormatter.ofPattern("d MMM")), () -> task("", "", d));
@@ -254,10 +315,7 @@ final class Planner {
       render(from, until, new Agenda());
       return;
     }
-    if (type == 2) {
-      render(from, until, new Agenda());
-      return;
-    }
+    filter.setEnabled(false);
     LinearLayout page = body;
     TextView busy = h.label("Reading calendar…", 16);
     body.addView(busy);
@@ -268,30 +326,16 @@ final class Planner {
         data -> {
           if (page != body || !page.isAttachedToWindow()) return;
           page.removeView(busy);
-          long id = h.prefs.getLong("calendarId", -1);
+          filter.setEnabled(true);
+          filter.setOnClickListener(v -> filters(data));
+          Set<String> source = Agenda.selection(h.prefs);
+          String caption =
+              !h.prefs.getBoolean("planEvents", true)
+                  ? "Events hidden"
+                  : source == null ? "All visible calendars" : source.size() + " selected";
           LinearLayout bar = h.row();
           body.addView(bar);
-          h.grow(
-              bar,
-              h.button(
-                  id == -1
-                      ? "All visible calendars"
-                      : data.calendars.getOrDefault(id, "Choose calendar"),
-                  agenda,
-                  null,
-                  () -> {
-                    List<Long> ids = new ArrayList<>(data.calendars.keySet());
-                    ids.add(0, -1L);
-                    List<String> names = new ArrayList<>(data.calendars.values());
-                    names.add(0, "All visible calendars");
-                    h.choose(
-                        "Calendar source",
-                        names.toArray(new String[0]),
-                        k -> {
-                          h.prefs.edit().putLong("calendarId", ids.get(k)).apply();
-                          h.draw();
-                        });
-                  }));
+          h.grow(bar, h.button(caption, agenda, null, () -> filters(data)));
           bar.addView(h.button("Disconnect", 0, null, this::toggle));
           if (data.unavailable) h.hint(body, "Calendar data is unavailable on this device.");
           else if (data.calendars.isEmpty())
@@ -313,23 +357,26 @@ final class Planner {
     for (LocalDate day = from; day.isBefore(until); day = day.plusDays(1)) {
       boolean started = false;
       String label = day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM"));
-      for (Agenda.Event e : data.events)
-        if (e.day.equals(day)) {
-          if (!started) {
-            heading(label);
-            started = true;
+      if (h.prefs.getBoolean("planEvents", true))
+        for (Agenda.Event e : data.events)
+          if (e.day.equals(day)) {
+            if (!started) {
+              heading(label);
+              started = true;
+            }
+            String text =
+                e.when + "   ·   " + e.title + (linked(e.source()) == null ? "" : "   ·   Task");
+            TextView row = h.button(text, agenda, null, () -> event(e));
+            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            row.setMaxLines(3);
+            body.addView(row);
+            h.rule(body, Paper.RULE);
           }
-          String text =
-              e.when + "   ·   " + e.title + (linked(e.source()) == null ? "" : "   ·   Task");
-          TextView row = h.button(text, agenda, null, () -> event(e));
-          row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-          row.setMaxLines(3);
-          body.addView(row);
-          h.rule(body, Paper.RULE);
-        }
-      if (type != 1)
+      if (h.prefs.getBoolean("planTasks", true))
         for (Item i : items)
-          if (i.kind.equals("Task") && i.due.equals(day.toString())) {
+          if (i.kind.equals("Task")
+              && i.due.equals(day.toString())
+              && (!i.done || h.prefs.getBoolean("planDone", true))) {
             if (!started) {
               heading(label);
               started = true;
@@ -419,7 +466,7 @@ final class Planner {
     if (count == 0) h.hint(body, "No saved email in this view.");
   }
 
-  private void detail(Item i, Item t) {
+  void detail(Item i, Item t) {
     new AlertDialog.Builder(h)
         .setTitle(i.name)
         .setMessage(

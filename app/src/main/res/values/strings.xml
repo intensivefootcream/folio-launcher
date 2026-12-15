@@ -1,0 +1,6 @@
+<resources>
+  <string name="open_external">%1$s  ·  Open in your reader for the full book</string>
+  <string name="log_pages">Log pages read</string>
+  <string name="opening_page">Opening page %1$d…</string>
+  <string name="page_status">%1$d / %2$d   ·   Go to page</string>
+</resources>

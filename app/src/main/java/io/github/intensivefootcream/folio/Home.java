@@ -33,16 +33,18 @@ public class Home extends Paper {
     "Recent",
     "Desk pins",
     "Calendar",
-    "Email",
-    "Summary"
+    "Email"
   };
   private static final int[] ICONS = {
-    today, notes, books, tasks, apps, settings, 0, 0, agenda, mail, brief
+    today, notes, books, tasks, apps, settings, 0, 0, agenda, mail
   };
   final Covers covers = new Covers(this);
   final Planner planner = new Planner(this);
   final Appearance look = new Appearance(this);
   private int tab, page;
+  private Widgets widgets;
+  private Summary coach;
+  private TextView message;
   private String query = "";
   private boolean wide, compact;
   private Shortcut choosing;
@@ -59,6 +61,8 @@ public class Home extends Paper {
   @Override
   protected void onCreate(Bundle b) {
     super.onCreate(b);
+    widgets = new Widgets(this);
+    coach = new Summary(this);
     if (b != null) {
       tab = b.getInt("tab");
       covers.picking = b.getString("coverKey");
@@ -82,6 +86,7 @@ public class Home extends Paper {
   @Override
   protected void onStart() {
     super.onStart();
+    widgets.start();
     IntentFilter f = new IntentFilter(Intent.ACTION_DATE_CHANGED);
     f.addAction(Intent.ACTION_TIME_CHANGED);
     f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -91,6 +96,7 @@ public class Home extends Paper {
 
   @Override
   protected void onStop() {
+    widgets.stop();
     unregisterReceiver(dateChange);
     super.onStop();
   }
@@ -114,7 +120,7 @@ public class Home extends Paper {
     else if (!isHome()) moveTaskToBack(true);
   }
 
-  private void go(int n) {
+  void go(int n) {
     hideKeys();
     choosing = null;
     page = 0;
@@ -131,6 +137,8 @@ public class Home extends Paper {
   }
 
   void draw() {
+    if (tab >= TABS.length) tab = 0;
+    message = null;
     items = Item.all(prefs);
     wide = width() >= 600;
     compact = width() < (wide ? 730 : 520);
@@ -146,7 +154,7 @@ public class Home extends Paper {
       sc.addView(nav);
       grow(rail, sc);
       gap(nav, 18);
-      for (int i : new int[] {0, 1, 2, 3, 8, 9, 10, 4}) {
+      for (int i : new int[] {0, 1, 2, 3, 8, 9, 4}) {
         nav.addView(nav(i));
         gap(nav, 6);
       }
@@ -172,8 +180,8 @@ public class Home extends Paper {
               () ->
                   choose(
                       "Go to",
-                      new String[] {"Calendar", "Email", "Summary", "All apps", "Settings"},
-                      k -> navigate(new int[] {8, 9, 10, 4, 5}[k]))));
+                      new String[] {"Calendar", "Email", "All apps", "Settings"},
+                      k -> navigate(new int[] {8, 9, 4, 5}[k]))));
       rule(area, RULE);
     }
     ScrollView scroll = new ScrollView(this);
@@ -192,6 +200,15 @@ public class Home extends Paper {
     LinearLayout top = row();
     body.addView(top);
     grow(top, title(choosing != null ? "App for " + choosing.title : TABS[tab], compact ? 30 : 38));
+    if (tab == 1 || tab == 2) {
+      Shortcut shortcut = tab == 1 ? Shortcut.NOTES : Shortcut.LIBRARY;
+      String mode = prefs.getString(shortcut.key, "Auto");
+      if (mode.contains("/") || mode.equals("Auto") && !nativeApps.builtIns(shortcut).isEmpty())
+        top.addView(
+            compact
+                ? icon(export, "Open native app", () -> route(shortcut))
+                : button("Open app", export, null, () -> route(shortcut)));
+    }
     if (tab == 1) top.addView(action("New note", add, this::noteMenu, false));
     if (tab == 2) top.addView(action("Add file", add, this::pick, false));
     if (tab == 3) top.addView(action("Add task", add, () -> task(null), false));
@@ -263,33 +280,185 @@ public class Home extends Paper {
     v.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(WHITE));
   }
 
+  private void name() {
+    EditText field = input("Your name or nickname");
+    field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(22)});
+    field.setText(prefs.getString("nickname", ""));
+    field.setSelectAllOnFocus(true);
+    LinearLayout wrap = col();
+    pad(wrap, 22, 10);
+    wrap.addView(field);
+    new AlertDialog.Builder(this)
+        .setTitle("What should I call you?")
+        .setView(wrap)
+        .setNegativeButton("Cancel", null)
+        .setNeutralButton(
+            "Clear",
+            (d, n) -> {
+              prefs.edit().remove("nickname").apply();
+              draw();
+            })
+        .setPositiveButton(
+            "Save",
+            (d, n) -> {
+              prefs.edit().putString("nickname", field.getText().toString().trim()).apply();
+              draw();
+            })
+        .show();
+  }
+
+  private String greeting() {
+    int hour = LocalTime.now().getHour();
+    String hello =
+        hour < 5
+            ? "Hello"
+            : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    String name = prefs.getString("nickname", "");
+    return name.isEmpty() ? hello : hello + ",\n" + name;
+  }
+
+  void updateMessage() {
+    if (message == null) return;
+    LocalDate now = LocalDate.now();
+    int[] total = Progress.totals(prefs, now, false);
+    String s =
+        now.toString().equals(prefs.getString("coachDay", "")) ? prefs.getString("coach", "") : "";
+    if (s.isEmpty()) {
+      if (total[0] >= Progress.goal(prefs, 0))
+        s = "Reading goal reached. A line about what stayed with you would make a lovely bookmark.";
+      else if (total[1] >= Progress.goal(prefs, 1) || total[2] > 0)
+        s = "You put something on the page today. A little reading might spark the next idea.";
+      else if (total[0] > 0)
+        s =
+            "You’ve read "
+                + total[0]
+                + (total[0] == 1 ? " page" : " pages")
+                + " today. What’s one thought worth keeping?";
+      else {
+        String[] ideas = {
+          "Start with one page. Leave yourself a sentence to come back to.",
+          "A quiet ten minutes and a good book. The rest can wait.",
+          "Write the sentence you’ve been carrying around.",
+          "What would feel good to finish today? Start with the smallest part.",
+          "Open a favourite book and borrow a little courage from it.",
+          "Leave one small idea on the page for tomorrow.",
+          "Make a little room for a book today. Even a paragraph counts."
+        };
+        s = ideas[now.getDayOfWeek().getValue() - 1];
+      }
+    }
+    message.setText(s);
+  }
+
   private void desk() {
-    LocalDate d = LocalDate.now();
+    planner.bind(items);
     LinearLayout hero = row(), date = col();
     body.addView(hero);
-    date.addView(
+    TextView stamp =
         cap(
-            d.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))
-                .toUpperCase(Locale.ENGLISH)),
-        WRAP_CONTENT,
-        WRAP_CONTENT);
-    gap(date, 5);
-    date.addView(
-        title(d.format(DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)), compact ? 33 : 43),
-        WRAP_CONTENT,
-        WRAP_CONTENT);
-    hero.addView(date, WRAP_CONTENT, WRAP_CONTENT);
-    gap(hero, 8);
+            LocalDate.now()
+                .format(
+                    DateTimeFormatter.ofPattern(
+                        compact ? "EEE, d MMM" : "EEEE, d MMMM", Locale.ENGLISH))
+                .toUpperCase(Locale.ENGLISH));
+    date.addView(stamp);
+    gap(date, 6);
+    TextView hello = title(greeting(), compact ? 24 : 32);
+    hello.setMaxLines(2);
+    hello.setEllipsize(TextUtils.TruncateAt.END);
+    date.addView(hello);
+    date.setOnClickListener(v -> name());
+    date.setContentDescription("Edit greeting");
+    hero.addView(
+        date,
+        new LinearLayout.LayoutParams(0, WRAP_CONTENT, prefs.getInt("art", 0) == 6 ? 1f : 1.28f));
+    gap(hero, 6);
     look.header(hero, compact);
-    gap(body, 16);
+    LinearLayout note = row();
+    body.addView(note);
+    pad(note, 0, 9);
+    if (prefs.getBoolean("pip", true)) {
+      ImageView cat = new ImageView(this);
+      cat.setImageResource(pip);
+      cat.setColorFilter(
+          new android.graphics.LightingColorFilter(0x00ffffff, accent() & 0x00ffffff));
+      cat.setContentDescription("Pip the reading cat");
+      note.addView(cat, dp(49), dp(48));
+      gap(note, 13);
+    }
+    message = label("", compact ? 16 : 18);
+    message.setMinHeight(dp(48));
+    message.setLineSpacing(dp(2), 1);
+    grow(note, message);
+    updateMessage();
+    note.setOnClickListener(
+        v -> {
+          if (Provider.get(prefs).configured()) coach.refresh(false);
+          else name();
+        });
+    if (Provider.get(prefs).configured())
+      note.addView(icon(redo, "Refresh message", () -> coach.refresh(false)));
     rule(body, INK);
-    gap(body, 22);
+    Progress.render(this, body);
+    gap(body, 14);
     LinearLayout quick = row();
     body.addView(quick);
     quick(quick, "New note", pen, () -> route(Shortcut.NEW_NOTE), true);
     quick(quick, "Open file", folder, this::pick, false);
     quick(quick, "Add task", add, () -> task(null), false);
-    gap(body, 26);
+    gap(body, 13);
+    widgets.render(body);
+    if (prefs.getBoolean("showAgenda", true)
+        && Agenda.enabled(this)
+        && prefs.getBoolean("planEvents", true)) {
+      section("Agenda", "Calendar", () -> go(8));
+      LinearLayout schedule = col();
+      body.addView(schedule);
+      LocalDate today = LocalDate.now();
+      Agenda.load(
+          this,
+          today,
+          today.plusDays(1),
+          data -> {
+            if (!schedule.isAttachedToWindow()) return;
+            int n = 0;
+            for (Agenda.Event e : data.events) {
+              if (e.end < System.currentTimeMillis() && !"All day".equals(e.when)) continue;
+              if (n++ == 3) break;
+              TextView row =
+                  button(e.when + "     " + e.title, brief, null, () -> planner.event(e));
+              row.setGravity(START | CENTER_VERTICAL);
+              row.setMaxLines(2);
+              schedule.addView(row);
+              rule(schedule, RULE);
+            }
+            if (n == 0)
+              hint(schedule, data.unavailable ? "Calendar unavailable." : "No more events today.");
+          });
+      gap(body, 8);
+    }
+    section("Tasks", "View all", () -> go(3));
+    List<Item> open = new ArrayList<>();
+    for (Item item : items) if (item.kind.equals("Task") && !item.done) open.add(item);
+    open.sort(Planner.ORDER);
+    for (int k = 0; k < Math.min(3, open.size()); k++) entry(body, open.get(k));
+    if (open.isEmpty()) hint(body, "A clear list. What would you like to make time for?");
+    if (prefs.getBoolean("showMail", false)) {
+      gap(body, 10);
+      section("Saved email", "Email", () -> go(9));
+      int count = 0;
+      for (Item item : items)
+        if (item.kind.equals("Mail") && count++ < 2) {
+          TextView row =
+              button(item.name, mail, null, () -> planner.detail(item, planner.linked(item.key)));
+          row.setGravity(START | CENTER_VERTICAL);
+          row.setMaxLines(2);
+          body.addView(row);
+          rule(body, RULE);
+        }
+      if (count == 0) hint(body, "Save an email in Folio, or add your mail app’s widget.");
+    }
+    gap(body, 10);
     section("My desk", "Edit", this::deskMenu);
     int count = 0;
     for (Item i : items)
@@ -297,27 +466,15 @@ public class Home extends Paper {
         entry(body, i);
         count++;
       }
-    if (count == 0) {
-      hint(body, "Keep a notebook, book or app within reach.");
-      body.addView(button("Pin to desk", pin, null, this::deskMenu), WRAP_CONTENT, WRAP_CONTENT);
-    }
-    gap(body, 22);
-    section("Tasks", "View all", () -> go(3));
-    count = 0;
-    items.stream()
-        .filter(i -> i.kind.equals("Task") && !i.done)
-        .sorted(Planner.ORDER)
-        .limit(3)
-        .forEach(i -> entry(body, i));
-    count = (int) items.stream().filter(i -> i.kind.equals("Task") && !i.done).count();
-    if (count == 0)
-      body.addView(button("Add a task", add, null, () -> task(null)), WRAP_CONTENT, WRAP_CONTENT);
-    gap(body, 22);
+    if (count == 0) hint(body, "Pin a favourite note, book or app here.");
+    body.addView(button("Add widget", add, null, widgets::add), WRAP_CONTENT, WRAP_CONTENT);
+    gap(body, 8);
     section("Recent", "See all", () -> go(6));
     count = 0;
     for (Item i : items)
       if ((i.note() || i.kind.equals("File")) && !i.pinned && count++ < 4) entry(body, i);
-    if (count == 0) hint(body, "Notes and files you open in Folio appear here.");
+    if (count == 0) hint(body, "Recent Folio notes and documents appear here.");
+    coach.auto();
   }
 
   private void quick(LinearLayout l, String text, int id, Runnable fn, boolean black) {
@@ -499,7 +656,12 @@ public class Home extends Paper {
       choose(
           i.name,
           new String[] {
-            "Edit task", "Set date", "Clear date", "Create calendar event", "Delete task"
+            "Edit task",
+            "Set date",
+            "Clear date",
+            "Create calendar event",
+            "Delete task",
+            "Suggest steps with AI"
           },
           n -> {
             if (n == 0) task(i);
@@ -512,6 +674,7 @@ public class Home extends Paper {
             if (n == 3)
               planner.insert(i.name, i.due.isEmpty() ? LocalDate.now() : LocalDate.parse(i.due));
             if (n == 4) remove(i);
+            if (n == 5) coach.steps(i);
           });
       return;
     }
@@ -554,6 +717,15 @@ public class Home extends Paper {
           if (n == 2) covers.pick(i);
           if (n == 3) {
             if (covers.manual(i)) {
+              prefs
+                  .edit()
+                  .remove("high:" + i.key)
+                  .remove("high:" + i.key + ":day")
+                  .remove("ink:" + i.key)
+                  .remove("page:" + i.key)
+                  .remove("read:" + i.key)
+                  .remove("read:" + i.key + ":day")
+                  .apply();
               covers.remove(i.key);
               draw();
             } else
@@ -601,6 +773,15 @@ public class Home extends Paper {
                           Uri.parse(i.target), Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (RuntimeException ignored) {
                 }
+              prefs
+                  .edit()
+                  .remove("high:" + i.key)
+                  .remove("high:" + i.key + ":day")
+                  .remove("ink:" + i.key)
+                  .remove("page:" + i.key)
+                  .remove("read:" + i.key)
+                  .remove("read:" + i.key + ":day")
+                  .apply();
               covers.remove(i.key);
               if (i.note()) new android.util.AtomicFile(getFileStreamPath(i.key)).delete();
               prefs.edit().remove(i.key).apply();
@@ -657,20 +838,15 @@ public class Home extends Paper {
         });
   }
 
-  // Keep internal links (including the desk pin manager) local. Only the
-  // navigation controls themselves opt into external apps.
   private void navigate(int n) {
-    if (n == 10) startActivity(new Intent(this, Summary.class));
-    else if (n == 1) route(Shortcut.NOTES);
-    else if (n == 2) route(Shortcut.LIBRARY);
-    else go(n);
+    go(n);
   }
 
   private void localShortcut(View v, int tabNumber) {
     if (tabNumber == 1 || tabNumber == 2) {
       v.setOnLongClickListener(
           view -> {
-            go(tabNumber);
+            route(tabNumber == 1 ? Shortcut.NOTES : Shortcut.LIBRARY);
             return true;
           });
     }
@@ -771,17 +947,7 @@ public class Home extends Paper {
     }
     if (i.note()) startActivity(new Intent(this, Editor.class).putExtra("key", i.key));
     else {
-      Uri u = Uri.parse(i.target);
-      try {
-        String mime = getContentResolver().getType(u);
-        startActivity(
-            new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(u, mime == null ? "*/*" : mime)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-      } catch (RuntimeException e) {
-        say("Could not open this file. Check the original or install a compatible reader.");
-        return;
-      }
+      startActivity(new Intent(this, PageReader.class).putExtra("book", i.key));
     }
     i.time = System.currentTimeMillis();
     i.save(prefs);
@@ -805,6 +971,7 @@ public class Home extends Paper {
   @Override
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (widgets.result(request, result, data)) return;
     if (request == 44) {
       covers.receive(result == RESULT_OK && data != null ? data.getData() : null);
       return;
@@ -895,9 +1062,49 @@ public class Home extends Paper {
   }
 
   private void options() {
+    body.addView(cap("TODAY"));
+    option("Name  ·  " + prefs.getString("nickname", "Set a nickname"), this::name);
+    option("Reading and writing goals", () -> Progress.edit(this, true));
+    option("Add a widget", widgets::add);
+    option(
+        "Home previews",
+        () -> {
+          boolean[] picks = {
+            prefs.getBoolean("showAgenda", true),
+            prefs.getBoolean("showMail", false),
+            prefs.getBoolean("pip", true)
+          };
+          new AlertDialog.Builder(this)
+              .setTitle("Show on Today")
+              .setMultiChoiceItems(
+                  new String[] {"Calendar events", "Saved email subjects", "Pip the reading cat"},
+                  picks,
+                  (d, n, c) -> picks[n] = c)
+              .setNegativeButton("Cancel", null)
+              .setPositiveButton(
+                  "Save",
+                  (d, n) -> {
+                    prefs
+                        .edit()
+                        .putBoolean("showAgenda", picks[0])
+                        .putBoolean("showMail", picks[1])
+                        .putBoolean("pip", picks[2])
+                        .apply();
+                    draw();
+                  })
+              .show();
+        });
+    gap(body, 18);
     body.addView(cap("APPEARANCE"));
     gap(body, 6);
     look.settings();
+    gap(body, 20);
+    body.addView(cap("AI MESSAGES"));
+    coach.settings();
+    hint(
+        body,
+        "Connect your own provider for a short message on Today and suggested steps in task menus."
+            + " Tap the message to request an update. API charges may apply.");
     gap(body, 20);
     body.addView(cap("HOME"));
     hint(
@@ -946,8 +1153,8 @@ public class Home extends Paper {
     }
     hint(
         body,
-        "Auto uses available BOOX screens. Hold Notes, Library or New note on Today to use Folio"
-            + " instead.");
+        "Notes and Library show previews. Hold either shortcut to open the native app, or hold New"
+            + " note for Folio’s editor.");
     gap(body, 14);
     body.addView(cap("PREFERENCES"));
     option(
@@ -959,7 +1166,7 @@ public class Home extends Paper {
         });
     option("Manage desk pins", () -> go(7));
     gap(body, 24);
-    body.addView(cap("FOLIO   /   1.2.1"));
+    body.addView(cap("FOLIO   /   1.3"));
     hint(
         body,
         "Folio keeps notes and tasks on this device. Export important notes before uninstalling."

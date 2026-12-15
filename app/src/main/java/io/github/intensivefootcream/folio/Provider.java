@@ -180,8 +180,7 @@ final class Provider {
         out.write(payload);
       }
       int status = c.getResponseCode();
-      if (status < 200 || status >= 300)
-        return "Provider returned HTTP " + status + ". Check your endpoint, model, key and quota.";
+      if (status < 200 || status >= 300) throw new IOException("HTTP " + status);
       try (InputStream in = c.getInputStream();
           ByteArrayOutputStream data = new ByteArrayOutputStream()) {
         byte[] chunk = new byte[4096];
@@ -191,7 +190,8 @@ final class Provider {
           data.write(chunk, 0, n);
         }
         String text = parse(data.toString("UTF-8"));
-        return text.isEmpty() ? "The provider sent an empty reply." : text;
+        if (text.isEmpty()) throw new IOException();
+        return text;
       }
     } finally {
       c.disconnect();
