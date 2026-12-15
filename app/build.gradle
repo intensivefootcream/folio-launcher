@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def keyPath = System.getenv('FOLIO_STORE')
+android {
+    namespace 'io.github.intensivefootcream.folio'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    packaging { dex { useLegacyPackaging = true } }
+    defaultConfig {
+        applicationId 'io.github.intensivefootcream.folio'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (keyPath) {
+            production {
+                storeFile file(keyPath)
+                storePassword System.getenv('FOLIO_PASSWORD')
+                keyAlias 'folio'
+                keyPassword System.getenv('FOLIO_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (keyPath) signingConfig signingConfigs.production
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

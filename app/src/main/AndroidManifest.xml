@@ -1,0 +1,35 @@
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+    </queries>
+    <application android:label="Folio"
+        tools:targetApi="33"
+        android:enableOnBackInvokedCallback="false"
+        android:allowBackup="false" android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/extraction"
+        android:icon="@drawable/folio" android:theme="@style/Paper"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".Home" android:launchMode="singleTask"
+            android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:stateNotNeeded="false" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".Editor" android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
+    </application>
+</manifest>
