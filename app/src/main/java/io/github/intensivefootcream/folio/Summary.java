@@ -203,7 +203,7 @@ final class Summary {
   }
 
   private String sourceNames() {
-    String s = "reading and writing totals";
+    String s = "Folio PDF views and writing totals";
     if (prefs.getBoolean("aiTasks", false)) s += ", task titles, dates and status";
     if (prefs.getBoolean("aiEvents", false)) s += ", calendar titles and times";
     if (prefs.getBoolean("aiMail", false)) s += ", saved email subjects";
@@ -217,7 +217,7 @@ final class Summary {
       prefs.getBoolean("aiMail", false)
     };
     new AlertDialog.Builder(h)
-        .setTitle("Include with progress totals")
+        .setTitle("Include with Folio totals")
         .setMultiChoiceItems(
             new String[] {
               "Task titles, dates and status",
@@ -278,7 +278,7 @@ final class Summary {
                   + (weekly ? "This week" : "Today")
                   + " so far: "
                   + stats[0]
-                  + " pages read, "
+                  + " PDF pages viewed in Folio, "
                   + stats[1]
                   + " words added, "
                   + stats[2]

@@ -21,7 +21,7 @@ final class Progress {
   }
 
   static String key(LocalDate day, int kind) {
-    return "log:" + day + ":" + kind;
+    return "measured:" + day + ":" + kind;
   }
 
   static int value(SharedPreferences p, LocalDate day, int kind) {
@@ -48,7 +48,7 @@ final class Progress {
   }
 
   static boolean page(SharedPreferences p, String id, int number, LocalDate day) {
-    String k = "read:" + id;
+    String k = "viewed:" + id;
     Set<String> read =
         day.toString().equals(p.getString(k + ":day", ""))
             ? new HashSet<>(p.getStringSet(k, Collections.emptySet()))
@@ -66,44 +66,111 @@ final class Progress {
     return total;
   }
 
-  private static final String[] LABEL = {"Pages read", "Words added", "Ink pages"};
-  private static final int[] DEFAULT = {10, 150, 1};
+  private static final String[] LABEL = {
+    "PDF pages", "Words added", "Ink pages", "Reader apps", "Writing apps"
+  };
+  private static final int[] DEFAULT = {10, 150, 1, 30, 20};
 
   static int goal(SharedPreferences p, int k) {
     return p.getInt("goal" + k, DEFAULT[k]);
   }
 
+  private static final java.util.concurrent.ExecutorService worker =
+      java.util.concurrent.Executors.newSingleThreadExecutor();
+
   static void render(Home h, LinearLayout body) {
+    if (!h.prefs.getBoolean("progressVisible", true)) return;
+    LinearLayout panel = h.col();
+    body.addView(panel);
     boolean week = h.prefs.getBoolean("weekly", false);
     LocalDate now = LocalDate.now();
     int[] totals = totals(h.prefs, now, week);
+    boolean previous = !week && Arrays.stream(totals(h.prefs, now, true)).sum() > 0;
+    boolean time = AppTime.hasApps(h.prefs) && AppTime.allowed(h);
+    boolean neo = h.prefs.getBoolean("neo", false);
+    if (!time && h.prefs.contains("appWeek")) {
+      SharedPreferences.Editor cleanup = h.prefs.edit();
+      AppTime.clear(cleanup);
+      cleanup.apply();
+    }
+    show(h, panel, totals, week, previous, null, null);
+    if (!time && !neo) return;
+    Context c = h.getApplicationContext();
+    SharedPreferences p = h.prefs;
+    worker.execute(
+        () -> {
+          if (h.isDestroyed()) return;
+          AppTime usage = time ? AppTime.read(c, p) : null;
+          NeoReader book = neo ? NeoReader.read(c) : null;
+          h.runOnUiThread(
+              () -> {
+                if (h.isFinishing()
+                    || h.isDestroyed()
+                    || !panel.isAttachedToWindow()
+                    || !now.equals(LocalDate.now())) return;
+                AppTime live = usage != null && AppTime.allowed(h) ? usage : null;
+                if (live != null) live.merge(p);
+                show(h, panel, totals, week, previous, live, book);
+              });
+        });
+  }
+
+  private static void show(
+      Home h,
+      LinearLayout body,
+      int[] totals,
+      boolean week,
+      boolean previous,
+      AppTime usage,
+      NeoReader book) {
+    body.removeAllViews();
+    List<Integer> metrics = new ArrayList<>();
+    if (usage != null)
+      for (int k = 0; k < 2; k++) {
+        if (usage.millis(k, week) > 0) metrics.add(k + 3);
+        if (usage.millis(k, true) > 0) previous = true;
+      }
+    for (int k = 0; k < 3; k++) if (totals[k] > 0) metrics.add(k);
+    if (metrics.isEmpty() && !previous && book == null) return;
     LinearLayout head = h.row();
     body.addView(head);
     h.grow(head, h.cap("MY PROGRESS"));
-    TextView range =
-        h.button(
-            week ? "This week" : "Today",
-            0,
-            "Switch day or week",
-            () -> {
-              h.prefs.edit().putBoolean("weekly", !week).apply();
-              h.draw();
-            });
-    range.setTextColor(h.accent());
-    head.addView(range);
-    head.addView(h.icon(R.drawable.add, "Log progress", () -> edit(h, false)));
-    LinearLayout row = h.row();
-    body.addView(row);
-    for (int k = 0; k < 3; k++) {
-      final int kind = k;
-      if (k > 0) h.gap(row, h.width() < 520 ? 10 : 22);
+    if (!metrics.isEmpty() || previous) {
+      TextView range =
+          h.button(
+              week ? "This week" : "Today",
+              0,
+              "Switch day or week",
+              () -> {
+                h.prefs.edit().putBoolean("weekly", !week).apply();
+                h.draw();
+              });
+      range.setTextColor(h.accent());
+      head.addView(range);
+    }
+    head.addView(h.icon(R.drawable.settings, "Automatic progress", () -> settings(h)));
+    if (metrics.isEmpty() && previous) h.hint(body, "No activity today. Tap Today for this week.");
+    LinearLayout row = null;
+    int columns = h.width() < 430 ? 2 : 3;
+    if (metrics.size() == 4) columns = 2;
+    for (int i = 0; i < metrics.size(); i++) {
+      int k = metrics.get(i);
+      if (i % columns == 0) {
+        row = h.row();
+        body.addView(row);
+      } else h.gap(row, h.width() < 520 ? 10 : 22);
       LinearLayout cell = h.col();
       h.grow(row, cell);
       int target = goal(h.prefs, k) * (week ? 7 : 1);
+      long elapsed = k >= 3 ? usage.millis(k - 3, week) : 0;
+      float amount = k < 3 ? totals[k] : elapsed / 60000f;
+      String value =
+          k < 3
+              ? String.valueOf(totals[k])
+              : elapsed < 60000 ? "<1 min" : (elapsed / 60000) + " min";
       LinearLayout numbers = h.row();
       cell.addView(numbers);
       TextView v = h.title("", h.width() < 520 ? 23 : 27);
-      String value = String.valueOf(totals[k]);
       SpannableString line = new SpannableString(value + "  / " + target);
       line.setSpan(
           new android.text.style.RelativeSizeSpan(0.61f),
@@ -128,66 +195,159 @@ final class Progress {
       bar.setWeightSum(1);
       View fill = new View(h);
       fill.setBackgroundColor(h.accent());
-      bar.addView(
-          fill,
-          new LinearLayout.LayoutParams(0, h.dp(4), Math.min(1f, totals[k] / (float) target)));
+      bar.addView(fill, new LinearLayout.LayoutParams(0, h.dp(4), Math.min(1f, amount / target)));
       cell.addView(bar);
       h.gap(cell, 6);
-      h.click(cell, () -> edit(h, false), Paper.WHITE, false);
+      h.click(cell, () -> settings(h), Paper.WHITE, false);
       cell.setContentDescription(
-          LABEL[k] + ", " + totals[k] + " of " + target + ". Edit today's totals.");
+          LABEL[k]
+              + ", "
+              + value
+              + " of "
+              + target
+              + (k >= 3 ? " minutes" : "")
+              + ". Progress settings.");
+    }
+    if (book != null) {
+      LinearLayout last = h.row();
+      body.addView(last);
+      h.grow(last, h.label("NeoReader · Last book", 15));
+      last.addView(
+          h.button(
+              book.page
+                  + " / "
+                  + book.total
+                  + "    "
+                  + Math.round(100f * book.page / book.total)
+                  + "%",
+              0,
+              "Latest NeoReader position",
+              () -> settings(h)));
     }
   }
 
-  static void edit(Home h, boolean goals) {
-    LocalDate now = LocalDate.now();
+  static void settings(Home h) {
+    SharedPreferences p = h.prefs;
+    boolean visible = p.getBoolean("progressVisible", true), neo = p.getBoolean("neo", false);
+    List<String> options =
+        new ArrayList<>(
+            Arrays.asList(
+                "Show on Today  ·  " + (visible ? "On" : "Off"),
+                "Daily goals",
+                "Reading apps  ·  " + AppTime.selected(p, 0).size(),
+                "Writing apps  ·  " + AppTime.selected(p, 1).size(),
+                "Usage access  ·  " + (AppTime.allowed(h) ? "Allowed" : "Off"),
+                "How it works"));
+    if (neo || NeoReader.supported(h))
+      options.add("NeoReader position  ·  " + (neo ? "On" : "Off"));
+    h.choose(
+        "Automatic progress",
+        options.toArray(new String[0]),
+        n -> {
+          if (n == 0) {
+            p.edit().putBoolean("progressVisible", !visible).apply();
+            h.draw();
+          }
+          if (n == 1) goals(h);
+          if (n == 2 || n == 3) AppTime.pick(h, n - 2);
+          if (n == 4) AppTime.access(h);
+          if (n == 5)
+            new AlertDialog.Builder(h)
+                .setTitle("Automatic progress")
+                .setMessage(
+                    "Today shows activity only when there’s something to report. Folio counts"
+                        + " distinct PDF pages visible for 10 seconds, new words saved and ink"
+                        + " pages edited each day.\n\n"
+                        + "For other apps, choose Reading apps or Writing apps and allow usage"
+                        + " access. Time is approximate and includes idle time in the foreground."
+                        + " Android may have only a few days of history. App time and native book"
+                        + " positions never go to AI.\n\n"
+                        + "If BOOX makes it available, enable NeoReader position to see the last"
+                        + " book’s saved page. It is separate from pages viewed.")
+                .setPositiveButton("OK", (d, i) -> settings(h))
+                .show();
+          if (n == 6) {
+            if (neo) {
+              p.edit().remove("neo").apply();
+              h.draw();
+            } else
+              new AlertDialog.Builder(h)
+                  .setTitle("Show NeoReader position?")
+                  .setMessage(
+                      "When you return to Today, check the BOOX library for the latest saved page"
+                          + " and total. Folio requests only progress, status and last access time."
+                          + " Nothing is written to BOOX or saved by Folio.")
+                  .setNegativeButton("Cancel", null)
+                  .setPositiveButton(
+                      "Enable",
+                      (d, i) -> {
+                        p.edit().putBoolean("neo", true).apply();
+                        h.draw();
+                        worker.execute(
+                            () -> {
+                              NeoReader last = NeoReader.read(h.getApplicationContext());
+                              h.runOnUiThread(
+                                  () -> {
+                                    if (!h.isDestroyed() && p.getBoolean("neo", false))
+                                      h.say(
+                                          last == null
+                                              ? "No readable position yet. The firmware may"
+                                                    + " restrict access."
+                                              : "NeoReader position available.");
+                                  });
+                            });
+                      })
+                  .show();
+          }
+        });
+  }
+
+  private static void goals(Home h) {
+
     LinearLayout form = h.col();
     h.pad(form, 22, 10);
     ScrollView sc = new ScrollView(h);
     sc.addView(form);
-    EditText[] fields = new EditText[3];
-    for (int k = 0; k < 3; k++) {
+    EditText[] fields = new EditText[5];
+    for (int k = 0; k < 5; k++) {
       LinearLayout line = h.row();
       form.addView(line);
-      h.grow(line, h.label(LABEL[k], 17));
+      h.grow(line, h.label(LABEL[k] + (k >= 3 ? " (min)" : ""), 17));
       EditText field = h.input("0");
       field.setInputType(InputType.TYPE_CLASS_NUMBER);
       field.setSelectAllOnFocus(true);
       field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(6)});
-      field.setText(String.valueOf(goals ? goal(h.prefs, k) : value(h.prefs, now, k)));
+      field.setText(String.valueOf(goal(h.prefs, k)));
       fields[k] = field;
       line.addView(field, h.dp(92), ViewGroup.LayoutParams.WRAP_CONTENT);
     }
     h.hint(
         form,
-        goals
-            ? "Weekly goals are seven times your daily goals. The week starts on Monday."
-            : "Enter today’s totals, including other apps. Folio tracks marked PDF pages, growth in"
-                + " text notes and ink pages edited. Each ink page counts once a day.");
+        "Weekly goals are seven times your daily goals. The week starts on Monday. Only recorded"
+            + " activity appears on Today.");
     AlertDialog d =
         new AlertDialog.Builder(h)
-            .setTitle(goals ? "Daily goals" : "Today’s progress")
+            .setTitle("Daily goals")
             .setView(sc)
             .setNegativeButton("Cancel", null)
-            .setNeutralButton(goals ? "Log today" : "Edit goals", (dlg, n) -> edit(h, !goals))
             .setPositiveButton("Save", null)
             .show();
     d.getButton(-1)
         .setOnClickListener(
             v -> {
               SharedPreferences.Editor change = h.prefs.edit();
-              for (int k = 0; k < 3; k++) {
+              for (int k = 0; k < 5; k++) {
                 int n;
                 try {
                   n = Integer.parseInt(fields[k].getText().toString());
                 } catch (NumberFormatException e) {
                   n = -1;
                 }
-                if (n < (goals ? 1 : 0)) {
-                  fields[k].setError(goals ? "Enter at least 1" : "Enter a total");
+                if (n < 1) {
+                  fields[k].setError("Enter at least 1");
                   return;
                 }
-                change.putInt(goals ? "goal" + k : key(now, k), n);
+                change.putInt("goal" + k, n);
               }
               change.apply();
               d.dismiss();

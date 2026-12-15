@@ -137,8 +137,8 @@ public class ShortcutChecks extends Instrumentation {
       ProductChecks.run(getTargetContext());
       status.putString(
           "stream",
-          "PASS · shortcuts, legacy data, tasks, calendar filters, progress, fonts, AI privacy, API"
-              + " formats, PDF pages, EPUB 2 and 3");
+          "PASS · shortcuts, legacy data, tasks, calendar filters, automatic progress, app time,"
+              + " NeoReader positions, fonts, AI privacy, API formats, PDF pages, EPUB 2 and 3");
       finish(Activity.RESULT_OK, status);
     } catch (Throwable failure) {
       status.putString("stream", android.util.Log.getStackTraceString(failure));

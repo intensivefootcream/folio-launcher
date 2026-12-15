@@ -61,6 +61,8 @@ public class Home extends Paper {
   @Override
   protected void onCreate(Bundle b) {
     super.onCreate(b);
+    if (!prefs.getBoolean("measuredOnly", false))
+      prefs.edit().putBoolean("measuredOnly", true).remove("coachDay").remove("coach").apply();
     widgets = new Widgets(this);
     coach = new Summary(this);
     if (b != null) {
@@ -330,9 +332,9 @@ public class Home extends Paper {
         s = "You put something on the page today. A little reading might spark the next idea.";
       else if (total[0] > 0)
         s =
-            "You’ve read "
+            "You’ve viewed "
                 + total[0]
-                + (total[0] == 1 ? " page" : " pages")
+                + (total[0] == 1 ? " PDF page" : " PDF pages")
                 + " today. What’s one thought worth keeping?";
       else {
         String[] ideas = {
@@ -717,15 +719,6 @@ public class Home extends Paper {
           if (n == 2) covers.pick(i);
           if (n == 3) {
             if (covers.manual(i)) {
-              prefs
-                  .edit()
-                  .remove("high:" + i.key)
-                  .remove("high:" + i.key + ":day")
-                  .remove("ink:" + i.key)
-                  .remove("page:" + i.key)
-                  .remove("read:" + i.key)
-                  .remove("read:" + i.key + ":day")
-                  .apply();
               covers.remove(i.key);
               draw();
             } else
@@ -781,6 +774,8 @@ public class Home extends Paper {
                   .remove("page:" + i.key)
                   .remove("read:" + i.key)
                   .remove("read:" + i.key + ":day")
+                  .remove("viewed:" + i.key)
+                  .remove("viewed:" + i.key + ":day")
                   .apply();
               covers.remove(i.key);
               if (i.note()) new android.util.AtomicFile(getFileStreamPath(i.key)).delete();
@@ -1013,7 +1008,7 @@ public class Home extends Paper {
     open(i);
   }
 
-  private List<Item> appsList() {
+  List<Item> appsList() {
     List<Item> found = new ArrayList<>();
     PackageManager pm = getPackageManager();
     Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -1064,7 +1059,7 @@ public class Home extends Paper {
   private void options() {
     body.addView(cap("TODAY"));
     option("Name  ·  " + prefs.getString("nickname", "Set a nickname"), this::name);
-    option("Reading and writing goals", () -> Progress.edit(this, true));
+    option("Automatic progress", () -> Progress.settings(this));
     option("Add a widget", widgets::add);
     option(
         "Home previews",
@@ -1166,11 +1161,11 @@ public class Home extends Paper {
         });
     option("Manage desk pins", () -> go(7));
     gap(body, 24);
-    body.addView(cap("FOLIO   /   1.3"));
+    body.addView(cap("FOLIO   /   1.4"));
     hint(
         body,
         "Folio keeps notes and tasks on this device. Export important notes before uninstalling."
-            + " Files open in your chosen reader. Display refresh and pen speed depend on your"
+            + " Preview PDFs here or open your reader. Display refresh and pen speed depend on your"
             + " tablet.");
   }
 

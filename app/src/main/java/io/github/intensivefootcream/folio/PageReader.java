@@ -18,7 +18,7 @@ public final class PageReader extends Paper implements ServiceConnection {
   private boolean bound, ready;
   private IBinder renderer;
   private ImageView image;
-  private TextView status, markPage, prev, next;
+  private TextView status, prev, next;
   private final Handler main = new Handler(Looper.getMainLooper());
 
   @Override
@@ -48,14 +48,13 @@ public final class PageReader extends Paper implements ServiceConnection {
       image.setColorFilter(new ColorMatrixColorFilter(matrix));
     }
     status = button("Opening…", 0, null, this::jump);
-    root.addView(status);
+
     LinearLayout nav = row();
     root.addView(nav);
     pad(nav, 12, 8);
     prev = icon(left, "Previous page", () -> show(page - 1));
     nav.addView(prev);
-    markPage = action("Read & next", done, this::read, true);
-    grow(nav, markPage);
+    grow(nav, status);
     next = icon(right, "Next page", () -> show(page + 1));
     nav.addView(next);
     page = prefs.getInt("page:" + book.key, 0);
@@ -83,33 +82,6 @@ public final class PageReader extends Paper implements ServiceConnection {
     status.setOnClickListener(v -> external());
     prev.setVisibility(View.GONE);
     next.setVisibility(View.GONE);
-    markPage.setEnabled(true);
-    markPage.setText(R.string.log_pages);
-    markPage.setOnClickListener(
-        v -> {
-          EditText field = input("Pages read");
-          field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-          field.setFilters(
-              new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(5)});
-          new AlertDialog.Builder(this)
-              .setTitle("Add pages to today")
-              .setView(field)
-              .setPositiveButton(
-                  "Add",
-                  (dialog, n) -> {
-                    try {
-                      int pages = Integer.parseInt(field.getText().toString());
-                      if (pages > 0) {
-                        Progress.add(prefs, LocalDate.now(), 0, pages);
-                        say("Added " + pages + " pages");
-                      }
-                    } catch (NumberFormatException e) {
-                      say("Enter a page count.");
-                    }
-                  })
-              .setNegativeButton("Cancel", null)
-              .show();
-        });
     TextView name = title(book.name, 26);
     name.setGravity(Gravity.CENTER);
     pad(name, 20, 24);
@@ -154,14 +126,38 @@ public final class PageReader extends Paper implements ServiceConnection {
         .show();
   }
 
-  private void read() {
-    if (!ready) return;
-    boolean added = Progress.page(prefs, book.key, page, LocalDate.now());
-    if (page + 1 < count) show(page + 1);
-    else {
-      say(added ? "Last page. Nicely done!" : "Already counted today.");
-      finish();
-    }
+  // The timer only runs while a fully rendered PDF is visible and has focus.
+  private boolean resumed;
+  private final Runnable viewed =
+      () -> {
+        if (ready && resumed && hasWindowFocus() && !isFinishing())
+          Progress.page(prefs, book.key, page, LocalDate.now());
+      };
+
+  private void timer() {
+    main.removeCallbacks(viewed);
+    if (ready && resumed && hasWindowFocus()) main.postDelayed(viewed, 10000);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    resumed = true;
+    timer();
+  }
+
+  @Override
+  protected void onPause() {
+    resumed = false;
+    timer();
+    super.onPause();
+  }
+
+  @Override
+  public void onWindowFocusChanged(boolean focus) {
+    super.onWindowFocusChanged(focus);
+    if (focus) timer();
+    else main.removeCallbacks(viewed);
   }
 
   private void show(int target) {
@@ -171,7 +167,7 @@ public final class PageReader extends Paper implements ServiceConnection {
     status.setText(getString(R.string.opening_page, target + 1));
     prev.setEnabled(false);
     next.setEnabled(false);
-    markPage.setEnabled(false);
+    main.removeCallbacks(viewed);
     ResultReceiver result =
         new ResultReceiver(main) {
           @Override
@@ -190,10 +186,9 @@ public final class PageReader extends Paper implements ServiceConnection {
             status.setText(getString(R.string.page_status, page + 1, count));
             prev.setEnabled(page > 0);
             next.setEnabled(page + 1 < count);
-            markPage.setEnabled(true);
+            timer();
             prev.setAlpha(page > 0 ? 1f : .25f);
             next.setAlpha(page + 1 < count ? 1f : .25f);
-            markPage.setText(page + 1 < count ? "Read & next" : "Read & finish");
           }
         };
     main.postDelayed(

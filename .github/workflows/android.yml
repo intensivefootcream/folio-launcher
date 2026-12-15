@@ -31,4 +31,4 @@ jobs:
           "$tools/apksigner" verify --print-certs "$APK"
           "$tools/aapt2" dump badging "$APK" | tee /tmp/badging
           grep '^uses-permission' /tmp/badging | cut -d"'" -f2 | sort > /tmp/actual-permissions
-          printf '%s\n' android.permission.BIND_APPWIDGET android.permission.INTERNET android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions
+          printf '%s\n' android.permission.BIND_APPWIDGET android.permission.INTERNET android.permission.PACKAGE_USAGE_STATS android.permission.READ_CALENDAR | diff -u - /tmp/actual-permissions

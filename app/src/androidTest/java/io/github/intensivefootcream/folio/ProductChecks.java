@@ -1,5 +1,7 @@
 package io.github.intensivefootcream.folio;
 
+import static android.app.usage.UsageEvents.Event.*;
+
 import android.content.*;
 import android.graphics.*;
 import android.graphics.pdf.PdfDocument;
@@ -114,6 +116,53 @@ final class ProductChecks {
     test.edit().putStringSet("calendarIds", Collections.emptySet()).apply();
     check(Agenda.selection(test).isEmpty(), "empty calendar selection");
     check(Progress.count("Read twice. Skriv én sætning. It's a start!") == 8, "word count");
+    test.edit().putInt("log:" + day + ":0", 900).apply();
+    check(Progress.value(test, day, 0) == 0, "exclude legacy editable counts");
+    long midnight = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+    Set<String> reader = Collections.singleton("reader"), writer = Collections.singleton("writer");
+    test.edit().putStringSet(AppTime.KEYS[0], reader).putStringSet(AppTime.KEYS[1], writer).apply();
+    AppTime times = new AppTime(day, ZoneOffset.UTC, reader, writer);
+    times.event(ACTIVITY_RESUMED, midnight - 30000, "reader", "one");
+    times.event(ACTIVITY_RESUMED, midnight + 60000, "reader", "two");
+    times.event(ACTIVITY_STOPPED, midnight + 61000, "reader", "one");
+    times.event(ACTIVITY_PAUSED, midnight + 90000, "reader", "two");
+    times.event(ACTIVITY_RESUMED, midnight + 92000, "writer", "a");
+    times.event(SCREEN_NON_INTERACTIVE, midnight + 122000, null, null);
+    times.event(ACTIVITY_RESUMED, midnight + 150000, "reader", "one");
+    times.event(SCREEN_INTERACTIVE, midnight + 165000, null, null);
+    times.event(ACTIVITY_RESUMED, midnight + 190000, "writer", "a");
+    times.event(KEYGUARD_SHOWN, midnight + 215000, null, null);
+    times.event(KEYGUARD_HIDDEN, midnight + 225000, null, null);
+    times.event(ACTIVITY_RESUMED, midnight + 230000, "other", "b");
+    times.event(ACTIVITY_RESUMED, midnight + 240000, "reader", "c");
+    times.event(DEVICE_STARTUP, midnight + 245000, null, null);
+    times.event(ACTIVITY_STOPPED, midnight + 270000, "reader", "c");
+    check(
+        times.millis(0, false) == 90000 && times.millis(0, true) == 120000,
+        "midnight split and duplicate events");
+    check(times.millis(1, true) == 55000, "screen off and lock exclusions");
+    times.merge(test);
+    times.merge(test);
+    AppTime reduced = new AppTime(day, ZoneOffset.UTC, reader, writer);
+    reduced.merge(test);
+    check(reduced.millis(0, true) == 120000, "retained totals never added twice");
+    AppTime later = new AppTime(day.plusWeeks(1), ZoneOffset.UTC, reader, writer);
+    later.merge(test);
+    check(later.millis(0, true) == 0, "Monday resets snapshot");
+    try (android.database.MatrixCursor rows =
+        new android.database.MatrixCursor(new String[] {"lastAccess", "progress", "status"})) {
+      check(NeoReader.latest(rows) == null, "no invented page");
+      rows.addRow(new Object[] {11L, "8 / 143", 0});
+      rows.addRow(new Object[] {12L, "500/123", 0});
+      rows.addRow(new Object[] {10L, "1/5", 0});
+      rows.addRow(new Object[] {13L, "4/9", 1});
+      rows.addRow(new Object[] {14L, "no position", 0});
+      rows.moveToPosition(-1);
+      NeoReader book = NeoReader.latest(rows);
+      check(
+          book != null && book.page == 8 && book.total == 143,
+          "most recent valid NeoReader position");
+    }
     Progress.words(test, "note", day, 40, 47);
     Progress.words(test, "note", day, 47, 45);
     Progress.words(test, "note", day, 45, 47);
