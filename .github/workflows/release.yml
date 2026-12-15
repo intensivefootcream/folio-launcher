@@ -1,0 +1,40 @@
+name: Publish signed Android release
+on:
+  push:
+    branches: [main]
+    paths: ['release.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'intensivefootcream/folio-launcher' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the staged APK and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/release.json?ref=$GITHUB_SHA" --jq .content | base64 -d > release.json
+          blob=$(jq -er .blob release.json)
+          digest=$(jq -er .sha256 release.json)
+          tag=$(jq -er .tag release.json)
+          [[ "$blob" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ && "$tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Already published."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content | base64 -d > Folio.apk
+          echo "$digest  Folio.apk" | sha256sum --check
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs Folio.apk | tee cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: e8bd236c53f717abfea7ab729522484fd65c7e38aa217fc0003e6618e5dd5d95' cert.txt
+          "$tools/aapt2" dump badging Folio.apk > badging.txt
+          grep -F "package: name='io.github.intensivefootcream.folio'" badging.txt
+          grep -F "versionName='${tag#v}'" badging.txt
+          if grep -q '^uses-permission' badging.txt; then exit 1; fi
+          jq -er .notes release.json > notes.md
+          printf '\n\nSHA-256 `%s`\n' "$digest" >> notes.md
+          gh release create "$tag" Folio.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Folio $tag" --notes-file notes.md
